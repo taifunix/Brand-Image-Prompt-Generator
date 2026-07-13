@@ -23,4 +23,6 @@ def validate_card(card: str, post_text: str) -> CardQaResult:
         issues.append("too_many_references")
     if "dashboard" not in card.lower() or "unapproved" not in card.lower():
         issues.append("missing_avoid_rules")
+    if "Framing lock —" not in card or "safe margins" not in card:
+        issues.append("missing_framing_lock")
     return CardQaResult(not issues, tuple(issues))

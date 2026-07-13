@@ -30,6 +30,17 @@ as equally active for one render. ChatGPT Project Instructions provide
 permanent brand policy; the Decision Card is the fixed decision for one render
 and overrides no profile locks.
 
+## Framing lock
+
+Every Card freezes exactly one framing mode. `WHOLE_FIGURE_SAFE` means the
+entire chosen Navigator pose remains inside the canvas with visible safe
+margins on every side. It permits standing, sitting, crouching, leaning,
+walking and other natural poses; natural occlusion by the pose or primary
+object is allowed, but not cropping at a canvas edge. `WAIST_UP_SAFE` permits
+only a clean, intentional crop at the waist; no partial legs, feet, hands or
+side silhouette may appear. Any edge-contact crop, joint crop, or partial
+standing/sitting body is `F07_ACCIDENTAL_CROP` and requires a render repair.
+
 Each active source is named twice: with its stable `asset_id` in the manifest
 and with its exact basename (for example, `AI_SPARK_REFERENCE.png`) inside the
 render prompt. This prevents a renderer from treating `AI_SPARK` or a panel

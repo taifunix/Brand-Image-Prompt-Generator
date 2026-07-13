@@ -39,4 +39,7 @@ def build_repair_packet(report: dict[str, Any], frozen_decision: dict[str, Any])
     preserve = [item for item in preserve if item]
     if repair_class == "REBUILD_CONCEPT":
         return {"version": "1.0.0", "repair_class": repair_class, "failure_codes": report["failure_codes"], "preserve": preserve, "change": ["Return to Concept Director and create new candidate structure."], "forbidden": ["Do not silently change the frozen decision inside Render Compiler."]}
-    return {"version": "1.0.0", "repair_class": repair_class, "failure_codes": report["failure_codes"], "preserve": preserve, "change": ["Correct only the reported rendering defect."], "forbidden": ["Do not change visual thesis.", "Do not change central metaphor.", "Do not change scene module."]}
+    changes = ["Correct only the reported rendering defect."]
+    if "F07_ACCIDENTAL_CROP" in report["failure_codes"]:
+        changes.append("Restore the frozen framing mode: either a complete Navigator with safe margins or a clean waist-up crop; never clip a side, joint, hand, leg, or foot.")
+    return {"version": "1.0.0", "repair_class": repair_class, "failure_codes": report["failure_codes"], "preserve": preserve, "change": changes, "forbidden": ["Do not change visual thesis.", "Do not change central metaphor.", "Do not change scene module."]}

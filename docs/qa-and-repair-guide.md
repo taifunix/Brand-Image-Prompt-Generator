@@ -10,6 +10,11 @@ failures (for example multiple focal points or invented claims) to
 `REPAIR_RENDER`; a sole crop defect may be `LOCAL_EDIT`. Repair packets always
 preserve the frozen thesis and metaphor unless the class is `REBUILD_CONCEPT`.
 
+`F07_ACCIDENTAL_CROP` includes a Navigator pressed to a canvas edge, a clipped
+side silhouette, a crop through a joint, or a partial leg/foot. A valid repair
+restores the frozen `WHOLE_FIGURE_SAFE` or `WAIST_UP_SAFE` mode without changing
+the concept.
+
 Image QA is intentionally human-operated in the file MVP. Use
 `record-feedback` with `IMAGE_ACCEPTED` or `IMAGE_REJECTED`; rejection never
 silently rewrites a Decision Card. Notes become calibration material for future

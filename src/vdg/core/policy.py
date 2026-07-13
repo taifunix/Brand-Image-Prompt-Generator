@@ -37,6 +37,7 @@ def evaluate_hard_gates(candidate: dict[str, Any]) -> GateResult:
         "G10_MOBILE_FIRST": bool(candidate.get("focal_point")),
         "G11_FACTUAL_SAFETY": not candidate.get("invented_claims", False),
         "G12_APPROVED_ASSETS_ONLY": not candidate.get("unapproved_assets", False),
+        "G13_INTENTIONAL_FRAMING": candidate.get("framing_mode") in {"WHOLE_FIGURE_SAFE", "WAIST_UP_SAFE"},
     }
     failures = tuple(key for key, passed in checks.items() if not passed)
     return GateResult(not failures, failures)

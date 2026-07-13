@@ -11,6 +11,7 @@ def _candidate(candidate_id: str = "C1") -> dict[str, object]:
         "invented_claims": False, "unapproved_assets": False, "line_by_line_translation": False,
         "redundant_explanation": False, "independent_explanatory_structures": 1, "navigator_active": True,
         "text_plan": {"labels": []}, "asset_plan": [], "entity_count": 1, "aspect_ratio": "4:5",
+        "framing_mode": "WHOLE_FIGURE_SAFE",
         "primary_action_strength": 3, "scores": {"post_thesis_accuracy": 27, "graphical_not_textual": 18,
         "immediate_readability": 13, "single_semantic_cluster": 9, "meaningful_navigator_role": 7,
         "functional_helper_match": 5, "subordinate_background": 5, "brand_identity": 5, "novelty": 2},

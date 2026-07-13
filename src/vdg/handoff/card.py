@@ -30,6 +30,12 @@ def compile_card(profile: BrandProfile, decision: dict[str, Any], asset_manifest
     text_line = f" Use only these short labels if rendered: {', '.join(labels)}; no other text." if labels else " Do not render text."
     helper = decision.get("helper")
     helper_line = f" Include {helper} only as a subordinate functional helper that supports the focal action; do not add any other character." if helper else " Do not add a helper or extra character."
+    framing_mode = decision.get("framing_mode", "WHOLE_FIGURE_SAFE")
+    framing_line = (
+        " Framing lock — WHOLE_FIGURE_SAFE: keep Navigator's entire chosen pose inside the canvas with clear neutral safe margins on every side. She may stand, sit, crouch, lean, walk, or use another natural pose. Natural occlusion by her own pose or the primary object is allowed; no body part may be cut by a canvas edge or pressed against it."
+        if framing_mode == "WHOLE_FIGURE_SAFE"
+        else " Framing lock — WAIST_UP_SAFE: use a clean deliberate waist-up crop only; keep Navigator's head, hair, full side silhouette, arms and hands fully inside the canvas with clear safe margins. Do not show or clip partial legs, feet, hands, or any side of her body."
+    )
     thesis = str(decision["visual_thesis"]).rstrip(".")
     action = str(decision["primary_action"]).rstrip(".")
     metaphor = str(decision["central_metaphor"]).rstrip(".")
@@ -43,12 +49,13 @@ def compile_card(profile: BrandProfile, decision: dict[str, Any], asset_manifest
 {uploads}
 
 ## Prompt
-{source_instruction} Create one {decision.get('aspect_ratio', '4:5')} communication illustration. {thesis}. Show {profile.display_name} actively: {action}. Central metaphor: {metaphor}. Keep one focal point ({focal_point}), one support cluster ({support_cluster}), a simple {decision.get('background_level', 'LEVEL_0')} neutral background, no body text, no dashboard, no cinematic interior, and no unapproved claims or assets.{text_line}{helper_line}{project_line}
+{source_instruction} Create one {decision.get('aspect_ratio', '4:5')} communication illustration. {thesis}. Show {profile.display_name} actively: {action}. Central metaphor: {metaphor}. Keep one focal point ({focal_point}), one support cluster ({support_cluster}), a simple {decision.get('background_level', 'LEVEL_0')} neutral background, no body text, no dashboard, no cinematic interior, and no unapproved claims or assets.{framing_line}{text_line}{helper_line}{project_line}
 
 ## Acceptance checklist
 - One visual thesis and one mobile-readable focal point.
 - Graphics carry the meaning; text is not a poster.
 - Preserve the approved brand identity and functional helper role.
+- Follow the frozen framing lock; accidental crop or border contact is a failure.
 
 ## Do not change
 Do not reinterpret the thesis, change the scene module, add claims, add extra characters, or use unlisted assets.

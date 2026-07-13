@@ -45,7 +45,9 @@ final verification and integration into the root branch.
   IMAGE_EDIT packet and manual image feedback records.
 - Dedicated helper-reference mapping: a selected helper resolves to its own
   canonical asset, and the render prompt names the exact active filename.
-- JSON Schema validation for project briefs/indexes and 33 automated tests.
+- Frozen framing modes: `WHOLE_FIGURE_SAFE` supports any complete natural pose
+  without edge cropping; `WAIST_UP_SAFE` is the only allowed crop.
+- JSON Schema validation for project briefs/indexes and 34 automated tests.
 
 ## Deferred to TwitterStudio integration
 
@@ -78,3 +80,6 @@ from the VDG runtime and must not be committed with the real source images:
 
 Run the verification command in README; use a fresh `--basetemp` directory in
 this restricted Windows environment.
+
+Latest verification: `python -m pytest --basetemp .pytest-tmp-framing-lock -p
+no:cacheprovider -q` — **34 passed** (2026-07-13).

@@ -22,7 +22,7 @@ Navigator
 ## Active Project Sources (already uploaded)
 - character.png
 ## Prompt
-No dashboard or unapproved assets.
+No dashboard or unapproved assets. Framing lock — WHOLE_FIGURE_SAFE: use clear safe margins.
 ## Acceptance checklist
 - One focal point.
 ## Do not change
@@ -46,3 +46,22 @@ def test_prompt_names_active_reference_file() -> None:
         {"source_path": "C:/refs/AI_SPARK_REFERENCE.png", "role": ["helper_identity"], "prompt_reference": "AI_SPARK helper identity"},
     ]})
     assert "`AI_SPARK_REFERENCE.png` (AI_SPARK helper identity)" in card
+    assert "Framing lock — WHOLE_FIGURE_SAFE" in card
+
+
+def test_card_qa_requires_a_framing_lock() -> None:
+    card = """# Decision Card
+## Target ChatGPT Project
+Navigator
+## Active Project Sources (already uploaded)
+- character.png
+## Prompt
+No dashboard or unapproved assets.
+## Acceptance checklist
+- One focal point.
+## Do not change
+Do not add claims.
+"""
+    result = validate_card(card, "Original post")
+    assert not result.passed
+    assert "missing_framing_lock" in result.issues
