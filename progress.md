@@ -2,8 +2,8 @@
 
 ## Current milestone
 
-**Status:** design approved; documentation baseline prepared; awaiting review
-of the written design before implementation planning.
+**Status:** file-backed CLI MVP implemented on `feat/vdg-file-mvp`; pending
+final verification and integration into the root branch.
 
 ## Confirmed decisions
 
@@ -34,13 +34,25 @@ of the written design before implementation planning.
   separate billing surface. ChatGPT Projects can retain files and instructions,
   but do not replace the Decision Card contract.
 
-## Next milestone
+## Implemented MVP
 
-1. User reviews the written design specification.
-2. Write an implementation plan.
-3. Build the Python package, file adapters, NAVIGATOR profile, CLI, tests, and
-   documentation.
+- File input/output, run trace, request router and profile isolation.
+- Codex CLI adapter plus fixture adapter for deterministic tests.
+- Exactly-three candidate flow, hard gates, weighted score and full tie-break.
+- Decision freeze, max-three asset manifest, sponsored project packs and
+  accepted-only series-state updates.
+- English Decision Card, independent Card review, deterministic Card QA,
+  IMAGE_EDIT packet and manual image feedback records.
+- JSON Schema validation for project briefs/indexes and 22 automated tests.
+
+## Deferred to TwitterStudio integration
+
+- MySQL read/write adapter and n8n/Telegram delivery (the interfaces remain
+  file-based deliberately for MVP).
+- Automated image inspection or automatic reaction to IMAGE_REJECTED.
+- Direct Image API provider; ChatGPT Images remains a manual handoff.
 
 ## Verification
 
-No runtime code or automated tests exist yet.
+Run the verification command in README; use a fresh `--basetemp` directory in
+this restricted Windows environment.

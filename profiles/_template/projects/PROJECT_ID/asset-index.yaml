@@ -1,0 +1,10 @@
+version: "1.0.0"
+project_id: "PROJECT_ID"
+assets:
+  - asset_id: "PROJECT_LOGO"
+    asset_type: "LOGO"
+    source_of_truth: "assets/official-logo.png"
+    allowed_uses: ["sponsored_integration"]
+    must_preserve: ["Official proportions"]
+    may_adapt: ["Scale"]
+    must_not: ["Redraw or recolor"]

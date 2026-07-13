@@ -6,9 +6,14 @@ from typing import Any
 from vdg.profiles.loader import BrandProfile
 
 
-def compile_card(profile: BrandProfile, decision: dict[str, Any]) -> str:
-    assets = profile.config.get("canonical_assets", [])[:3]
-    uploads = "\n".join(f"- `{asset['path']}` — {asset.get('role', 'reference')}" for asset in assets) or "- No additional upload required."
+def compile_card(profile: BrandProfile, decision: dict[str, Any], asset_manifest: dict[str, Any] | None = None, project_name: str | None = None) -> str:
+    """Render final frozen decisions as an English manual ChatGPT handoff."""
+    assets = (asset_manifest or {}).get("assets", []) or profile.config.get("canonical_assets", [])[:3]
+    uploads = "\n".join(
+        f"- `{asset.get('source_path', asset.get('path'))}` — {', '.join(asset.get('role', ['reference'])) if isinstance(asset.get('role'), list) else asset.get('role', 'reference')}"
+        for asset in assets
+    ) or "- No additional upload required."
+    project_line = f" Use the approved {project_name} project identity only where listed in the uploads." if project_name else ""
     return f"""# Decision Card
 ## Target ChatGPT Project
 {profile.chatgpt_project_name}
@@ -17,7 +22,7 @@ def compile_card(profile: BrandProfile, decision: dict[str, Any]) -> str:
 {uploads}
 
 ## Prompt
-Create one 4:5 communication illustration. {decision['visual_thesis']} Show the canonical brand guide actively: {decision['primary_action']}. Central metaphor: {decision['central_metaphor']}. Keep one focal point ({decision['focal_point']}), one support cluster ({decision['support_cluster']}), a simple LEVEL_0 neutral background, no body text, no dashboard, no cinematic interior, and no unapproved claims or assets.
+Create one {decision.get('aspect_ratio', '4:5')} communication illustration. {decision['visual_thesis']} Show the canonical brand guide actively: {decision['primary_action']}. Central metaphor: {decision['central_metaphor']}. Keep one focal point ({decision['focal_point']}), one support cluster ({decision['support_cluster']}), a simple {decision.get('background_level', 'LEVEL_0')} neutral background, no body text, no dashboard, no cinematic interior, and no unapproved claims or assets.{project_line}
 
 ## Acceptance checklist
 - One visual thesis and one mobile-readable focal point.

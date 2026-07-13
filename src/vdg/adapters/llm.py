@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any, Protocol
 
 from vdg.adapters.codex_cli import CodexCliAdapter
@@ -30,12 +31,16 @@ class CodexWorkflowLlm:
         self.adapter = adapter
 
     def analyze(self, post_text: str) -> dict[str, Any]:
-        schema = {"type": "object", "required": ["core_claim", "visual_thesis", "message_function", "visual_grammar", "scene_module"], "properties": {"core_claim": {"type": "string"}, "visual_thesis": {"type": "string", "pattern": "^The viewer should instantly understand that"}, "message_function": {"type": "string"}, "visual_grammar": {"type": "string"}, "scene_module": {"type": "string"}}, "additionalProperties": False}
-        return self.adapter.generate(schema, "Analyze this post for a visual-decision compiler. Return JSON only. Do not invent facts.\nPOST:\n" + post_text)
+        schema = {"type": "object", "required": ["core_claim", "audience_takeaway", "emotional_tension", "primary_relationship", "required_facts", "optional_facts", "discarded_details", "prohibited_inferences", "visual_thesis", "message_function", "visual_grammar", "scene_module"], "properties": {"core_claim": {"type": "string"}, "audience_takeaway": {"type": "string"}, "emotional_tension": {"type": "string"}, "primary_relationship": {"type": "string"}, "required_facts": {"type": "array", "items": {"type": "string"}}, "optional_facts": {"type": "array", "items": {"type": "string"}}, "discarded_details": {"type": "array", "items": {"type": "string"}}, "prohibited_inferences": {"type": "array", "items": {"type": "string"}}, "visual_thesis": {"type": "string", "pattern": "^The viewer should instantly understand that"}, "message_function": {"enum": ["EXPLAIN", "COMPARE", "WARN", "REVIEW", "PROVOKE_REPLY", "SHOW_WORKFLOW", "SHOW_CHANGE", "SHOW_CONSEQUENCE", "COMMUNITY", "COZY_RITUAL", "HUMOR", "MILESTONE"]}, "visual_grammar": {"enum": ["OBJECT_METAPHOR", "VISIBLE_ACTION", "CONTRAST", "TRANSFORMATION", "ROUTE", "LOOP", "CHOICE", "FILTER", "BALANCE", "CAUSE_AND_EFFECT"]}, "scene_module": {"type": "string"}}, "additionalProperties": False}
+        prompt = "Analyze this post for Navigator Visual Decision Generator. Return JSON only. Extract one thesis, do not translate post line by line, do not invent claims, assets, metrics, or features. Choose exactly one message function, visual grammar and scene module.\nPOST:\n" + post_text
+        return self.adapter.generate(schema, prompt)
 
     def candidates(self, analysis: dict[str, Any]) -> list[dict[str, Any]]:
-        schema = {"type": "object", "required": ["candidates"], "properties": {"candidates": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "object"}}}, "additionalProperties": False}
-        result = self.adapter.generate(schema, "Create exactly three materially distinct visual candidates for this fixed analysis. Return JSON only.\nANALYSIS:\n" + str(analysis))
+        score_properties = {name: {"type": "integer", "minimum": 0, "maximum": weight} for name, weight in {"post_thesis_accuracy": 30, "graphical_not_textual": 20, "immediate_readability": 15, "single_semantic_cluster": 10, "meaningful_navigator_role": 8, "functional_helper_match": 5, "subordinate_background": 5, "brand_identity": 5, "novelty": 2}.items()}
+        candidate = {"type": "object", "required": ["candidate_id", "visual_thesis", "semantic_subject", "brand_anchor", "primary_action", "central_metaphor", "emotional_tension", "support_cluster", "focal_point", "scene_module", "helper", "text_plan", "asset_plan", "predicted_risks", "scores"], "properties": {"candidate_id": {"type": "string"}, "visual_thesis": {"type": "string"}, "semantic_subject": {"type": "string"}, "brand_anchor": {"type": "string"}, "primary_action": {"type": "string"}, "central_metaphor": {"type": "string"}, "emotional_tension": {"type": "string"}, "support_cluster": {"type": ["string", "array"]}, "focal_point": {"type": "string"}, "scene_module": {"type": "string"}, "helper": {"enum": [None, "AI_SPARK", "WALLET_BOT", "ANALYST", "GUARDIAN", "HYPE_BOT"]}, "text_plan": {"type": "object"}, "asset_plan": {"type": "array", "items": {"type": "string"}, "maxItems": 2}, "predicted_risks": {"type": "array", "items": {"type": "string"}}, "scores": {"type": "object", "required": list(score_properties), "properties": score_properties, "additionalProperties": False}}, "additionalProperties": True}
+        schema = {"type": "object", "required": ["candidates"], "properties": {"candidates": {"type": "array", "minItems": 3, "maxItems": 3, "items": candidate}}, "additionalProperties": False}
+        prompt = "Create exactly three materially distinct candidates for this fixed analysis. Each must preserve the exact visual thesis but use a different central metaphor/action structure, not just a pose or color. Use one cluster, one focal point, minimal text, background LEVEL_0-2, and max two non-canonical assets. Include a transparent predicted score breakdown. Return JSON only.\nANALYSIS:\n" + json.dumps(analysis)
+        result = self.adapter.generate(schema, prompt)
         return result["candidates"]
 
     def review_card(self, card: str, decision: dict[str, Any]) -> dict[str, Any]:

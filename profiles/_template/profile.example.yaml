@@ -7,3 +7,8 @@ scene_module_root: "scene-modules"
 canonical_asset_root: "canonical-assets"
 project_root: "projects"
 chatgpt_project_instructions: "chatgpt-project-instructions.md"
+canonical_assets:
+  - asset_id: "REF_CHARACTER"
+    path: "canonical-assets/character-sheet.png"
+    role: ["character_identity"]
+    authority_scope: ["character_identity"]

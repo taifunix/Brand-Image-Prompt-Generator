@@ -1,0 +1,17 @@
+version: "2.0.0"
+project_id: "PROJECT_ID"
+fit_level: "ADJACENT"
+role_in_navigator_world: "Describe the approved relationship."
+core_visual_assets: ["PROJECT_LOGO"]
+must_preserve: ["Official logo geometry"]
+may_adapt: ["Scale"]
+must_not: ["Invent product capabilities"]
+default_visual_bridge: "One approved visual bridge"
+default_project_weight:
+  area: 35
+  contrast: 30
+  semantic_centrality: 50
+  brand_identifiers: 30
+default_format: "4:5"
+series_continuity_locks: ["Vary composition signature"]
+approved_claim_sources: ["Project brief"]

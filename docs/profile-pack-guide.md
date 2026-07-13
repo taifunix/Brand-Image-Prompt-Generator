@@ -18,7 +18,8 @@ that profile setup remains consistent without publishing rules or assets.
    authority scopes and constraints.
 5. Write the concise `chatgpt-project-instructions.md` used in ChatGPT Project
    Settings → Instructions.
-6. Add optional sponsored project packs under `projects/<PROJECT_ID>/`.
+6. Add optional sponsored project packs under `projects/<PROJECT_ID>/` with
+   `project-brief.yaml` and `asset-index.yaml` (JSON alternatives are accepted).
 7. Run profile validation before compiling a post.
 
 ## Isolation guarantees
@@ -28,3 +29,14 @@ that profile setup remains consistent without publishing rules or assets.
 - Asset selection never searches other profiles.
 - Series history, ChatGPT Project names, and source-authority traces are scoped
   to the active profile and project only.
+
+## Project pack contract
+
+`project-brief` is validated against the source 2.0.0 contract: it controls
+fit, visual bridge, weight across four channels, format, continuity locks and
+approved claim sources. `asset-index` uses the source 1.0.0 fields:
+`asset_id`, `asset_type`, `source_of_truth`, `allowed_uses` and optional
+preservation limits. No absent logo, UI, mascot, claim or metric is invented.
+
+The runtime creates an upload manifest from the canonical brand asset plus only
+the selected helper/project/rendering assets, always at most three files.

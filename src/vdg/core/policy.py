@@ -14,14 +14,18 @@ class GateResult:
 
 
 def evaluate_hard_gates(candidate: dict[str, Any]) -> GateResult:
+    helper = candidate.get("helper")
+    helper_functional = helper is None or candidate.get("helper_functional", True)
     checks = {
         "G01_ONE_VISUAL_THESIS": bool(candidate.get("visual_thesis")),
+        "G02_NO_LINE_BY_LINE": not candidate.get("line_by_line_translation", False),
         "G03_COMMUNICATION_IMAGE": candidate.get("output_class", "COMMUNICATION_IMAGE") == "COMMUNICATION_IMAGE",
         "G04_ONE_SEMANTIC_CLUSTER": bool(candidate.get("support_cluster")),
-        "G05_ACTIVE_CHARACTER_ROLE": bool(candidate.get("primary_action")),
+        "G05_ACTIVE_CHARACTER_ROLE": bool(candidate.get("primary_action")) and candidate.get("navigator_active", True),
         "G06_GRAPHICS_CARRY_MEANING": candidate.get("text_mode", "NONE") != "POSTER",
         "G07_BACKGROUND_SUBORDINATE": candidate.get("background_level", "LEVEL_0") != "LEVEL_3",
-        "G09_FUNCTIONAL_HELPER": candidate.get("helper") in {None, "AI_SPARK", "WALLET_BOT", "ANALYST", "GUARDIAN", "HYPE_BOT"},
+        "G08_NO_REDUNDANT_EXPLANATION": not candidate.get("redundant_explanation", False),
+        "G09_FUNCTIONAL_HELPER": helper in {None, "AI_SPARK", "WALLET_BOT", "ANALYST", "GUARDIAN", "HYPE_BOT"} and helper_functional,
         "G10_MOBILE_FIRST": bool(candidate.get("focal_point")),
         "G11_FACTUAL_SAFETY": not candidate.get("invented_claims", False),
         "G12_APPROVED_ASSETS_ONLY": not candidate.get("unapproved_assets", False),
@@ -44,4 +48,15 @@ def select_winner(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
     eligible = [candidate for candidate in candidates if evaluate_hard_gates(candidate).passed and is_passing_score(candidate)]
     if not eligible:
         return None
-    return sorted(eligible, key=lambda item: (-score_candidate(item), len(item.get("text_plan", {}).get("labels", [])), len(item.get("asset_plan", [])), item.get("candidate_id", "Z")))[0]
+    def tie_break_key(item: dict[str, Any]) -> tuple[Any, ...]:
+        return (
+            -score_candidate(item),
+            len(item.get("text_plan", {}).get("labels", [])),
+            int(item.get("entity_count", 1)),
+            len(item.get("asset_plan", [])),
+            -int(item.get("primary_action_strength", 0)),
+            0 if item.get("aspect_ratio", "4:5") == "4:5" else 1,
+            0 if item.get("background_level", "LEVEL_0") in {"LEVEL_0", "LEVEL_1"} else 1,
+            item.get("candidate_id", "Z"),
+        )
+    return sorted(eligible, key=tie_break_key)[0]

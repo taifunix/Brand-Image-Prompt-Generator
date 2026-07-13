@@ -1,69 +1,72 @@
 # Navigator Visual Decision Generator
 
-Navigator Visual Decision Generator (VDG) is the visual-decision component of
-TwitterStudio. It produces a validated English Decision Card for a human
-operator to paste into the correct ChatGPT Images Project with the exact
-reference files required for that render.
+VDG is the local visual-decision compiler used by TwitterStudio. It turns a
+publication-ready post into a validated English **Decision Card**: an exact
+manual prompt and upload manifest for the appropriate ChatGPT Images Project.
+It does not generate or publish images itself.
 
-## Current status
+## Local launch
 
-The product design is approved and documented. Runtime implementation has not
-started yet. See [progress.md](progress.md) for the active milestone and
-[docs/superpowers/specs/2026-07-13-navigator-visual-decision-generator-design.md](docs/superpowers/specs/2026-07-13-navigator-visual-decision-generator-design.md)
-for the approved design.
-
-## Repository map
-
-```text
-AGENTS.md                         durable repository rules
-PRD.md                            product boundary
-progress.md                       current work status
-Navigator_Visual_Compiler/         immutable source package
-Reference Images/                 supplied Navigator visual references
-profiles/                         isolated multi-brand profile packs
-docs/                             architecture, integration, and feature docs
-input/post.txt                    ignored local MVP input
-output/decision-card.md           ignored local MVP output
-runs/                             ignored trace artifacts
-```
-
-## Planned MVP use
+Requires Python 3.12+ and an authenticated `codex` CLI for production runs.
 
 ```powershell
-nvc validate-profile --brand NAVIGATOR
-nvc compile --brand NAVIGATOR --post-file input/post.txt --output output/decision-card.md
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -e .
+Copy-Item profiles\_template profiles\MY_BRAND -Recurse
+# Fill the local, ignored profiles\MY_BRAND\ profile and its assets.
+.\.venv\Scripts\nvc.exe validate-profile --brand MY_BRAND
+.\.venv\Scripts\nvc.exe compile --brand MY_BRAND --post-file input\post.txt --output output\decision-card.md
 ```
 
-For a sponsored run:
+For deterministic development/testing without Codex, set `VDG_FIXTURE_LLM=1`.
+
+## MVP file contract
+
+- Input: `input/post.txt` (or any `--post-file`). Put `[SPONSORED]` or
+  `[SPONSORED_SERIES]` and `Project: Name` in the post when applicable.
+- Output: `output/decision-card.md` (or `--output`).
+- Trace: an ignored `runs/<run-id>/trace.json` with route, analysis,
+  candidates, scoring choice, frozen decision, manifest and Card QA.
+
+For sponsored posts a valid local pack is mandatory:
 
 ```powershell
-nvc compile --brand NAVIGATOR --project SLEEPAGOTCHI --post-file input/post.txt --debug
+.\.venv\Scripts\nvc.exe compile --brand MY_BRAND --project SLEEPAGOTCHI --post-file input\post.txt --output output\decision-card.md
 ```
 
-The CLI and its dependencies will be added after the approved implementation
-plan is reviewed.
+`--project` and `Project:` must agree. Sponsored posts must identify a project.
 
-## ChatGPT Images handoff
+## Manual ChatGPT Images workflow
 
-Create one ChatGPT Project per global brand and a separate Project for each
-recurring sponsored series. Put the generated profile instructions in the
-Project's Settings → Instructions field. The Decision Card names the target
-Project and lists only the files to upload for that run.
+1. Create a ChatGPT Project per brand, plus separate Projects for recurring
+   sponsored series. Copy that profile's local Project Instructions into its
+   Settings → Instructions.
+2. Open the Project named by the Decision Card.
+3. Upload exactly the listed references; do not bulk-upload a profile folder.
+4. Paste the English prompt unchanged and generate manually.
+5. Judge the image as operator and record calibration feedback:
 
-Project memory is helpful context, not a deterministic contract: the Decision
-Card always repeats the essential locked decision and upload list.
+```powershell
+.\.venv\Scripts\nvc.exe record-feedback --run runs\<run-id> --verdict IMAGE_ACCEPTED --note "ready"
+```
 
-## Security and local data
+For an accepted sponsored-series image, add `--series-state
+profiles\MY_BRAND\projects\PROJECT\series-state.json`; only accepted output
+updates continuity history. `IMAGE_REJECTED` is retained as feedback only in
+this MVP.
 
-Do not commit API keys, credentials, unpublished posts, run traces, generated
-images, operator feedback, real brand profile packs, project-specific rules, or
-private partner assets. See
-[docs/security-and-gitignore.md](docs/security-and-gitignore.md).
+## Other commands
 
-## Adding a new brand profile
+```powershell
+# Local image edit: frozen domains cannot be changed.
+.\.venv\Scripts\nvc.exe compile-edit --source-image image.png --change "remove small glare" --preserve composition --output output\edit-packet.json
 
-Copy `profiles/_template/` to a new local directory named with the target
-`GLOBAL_BRAND_ID`. Fill its profile metadata, registries, canonical assets,
-ChatGPT Project instructions, and optional project packs. The real profile is
-deliberately ignored by Git; the template and its validation contract are not.
-See [docs/profile-pack-guide.md](docs/profile-pack-guide.md).
+# Test suite
+.\.venv\Scripts\python -m pytest --basetemp .pytest-tmp-local -p no:cacheprovider -q
+```
+
+See [docs/architecture.md](docs/architecture.md),
+[docs/profile-pack-guide.md](docs/profile-pack-guide.md),
+[docs/provider-adapter-guide.md](docs/provider-adapter-guide.md),
+[docs/qa-and-repair-guide.md](docs/qa-and-repair-guide.md), and
+[docs/testing-guide.md](docs/testing-guide.md).

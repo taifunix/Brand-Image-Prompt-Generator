@@ -7,6 +7,8 @@ from typing import Any
 
 import yaml
 
+from vdg.contracts.schema import SchemaValidationError, validate_json_schema
+
 
 class ProfileError(ValueError):
     """Raised for missing, invalid, or cross-brand profile configuration."""
@@ -19,6 +21,14 @@ class BrandProfile:
     chatgpt_project_name: str
     root: Path
     config: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ProjectPack:
+    project_id: str
+    root: Path
+    brief: dict[str, Any]
+    assets: dict[str, dict[str, Any]]
 
 
 def normalize_project_id(value: str) -> str:
@@ -44,3 +54,69 @@ def load_profile(profile_root: Path, brand_id: str) -> BrandProfile:
         if not isinstance(config.get(field), str) or not config[field].strip():
             raise ProfileError(f"Profile {requested} is missing required field: {field}")
     return BrandProfile(actual, config["display_name"], config["chatgpt_project_name"], path.parent, config)
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    try:
+        data = __import__("json").loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as error:
+        raise ProfileError(f"Missing project pack file: {path}") from error
+    except (OSError, ValueError) as error:
+        raise ProfileError(f"Invalid JSON at {path}: {error}") from error
+    if not isinstance(data, dict):
+        raise ProfileError(f"Invalid JSON at {path}: expected object")
+    return data
+
+
+def _read_pack_file(root: Path, stem: str) -> dict[str, Any]:
+    json_path, yaml_path = root / f"{stem}.json", root / f"{stem}.yaml"
+    if json_path.exists():
+        return _read_json(json_path)
+    if yaml_path.exists():
+        try:
+            data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as error:
+            raise ProfileError(f"Invalid YAML at {yaml_path}: {error}") from error
+        if not isinstance(data, dict):
+            raise ProfileError(f"Invalid YAML at {yaml_path}: expected mapping")
+        return data
+    raise ProfileError(f"Missing project pack file: {json_path} or {yaml_path}")
+
+
+def _project_brief_schema() -> dict[str, Any]:
+    return {
+        "type": "object", "required": ["version", "project_id", "fit_level", "role_in_navigator_world", "core_visual_assets", "must_preserve", "may_adapt", "must_not", "default_visual_bridge", "default_project_weight", "default_format", "series_continuity_locks"],
+        "properties": {
+            "version": {"const": "2.0.0"}, "project_id": {"type": "string", "pattern": "^[A-Z0-9_]+$"},
+            "fit_level": {"enum": ["NATIVE", "ADJACENT", "DISTANT"]}, "role_in_navigator_world": {"type": "string"},
+            "core_visual_assets": {"type": "array", "items": {"type": "string"}}, "must_preserve": {"type": "array", "items": {"type": "string"}},
+            "may_adapt": {"type": "array", "items": {"type": "string"}}, "must_not": {"type": "array", "items": {"type": "string"}},
+            "default_visual_bridge": {"type": "string"}, "default_project_weight": {"type": "object", "required": ["area", "contrast", "semantic_centrality", "brand_identifiers"], "properties": {key: {"type": "integer", "minimum": 0, "maximum": 100} for key in ("area", "contrast", "semantic_centrality", "brand_identifiers")}, "additionalProperties": False},
+            "default_format": {"enum": ["4:5", "1:1", "16:9"]}, "series_continuity_locks": {"type": "array", "items": {"type": "string"}}, "approved_claim_sources": {"type": "array", "items": {"type": "string"}},
+        }, "additionalProperties": False,
+    }
+
+
+def _asset_index_schema() -> dict[str, Any]:
+    return {"type": "object", "required": ["version", "project_id", "assets"], "properties": {"version": {"const": "1.0.0"}, "project_id": {"type": "string", "pattern": "^[A-Z0-9_]+$"}, "assets": {"type": "array", "items": {"type": "object", "required": ["asset_id", "asset_type", "source_of_truth", "allowed_uses"], "properties": {"asset_id": {"type": "string"}, "asset_type": {"enum": ["LOGO", "WORDMARK", "MASCOT", "UI", "PRODUCT_OBJECT", "PALETTE", "ENVIRONMENT"]}, "source_of_truth": {"type": "string"}, "allowed_uses": {"type": "array", "items": {"type": "string"}}, "must_preserve": {"type": "array", "items": {"type": "string"}}, "may_adapt": {"type": "array", "items": {"type": "string"}}, "must_not": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": False}}}, "additionalProperties": False}
+
+
+def load_project_pack(profile: BrandProfile, project_id: str) -> ProjectPack:
+    project = normalize_project_id(project_id)
+    root = profile.root / "projects" / project
+    brief = _read_pack_file(root, "project-brief")
+    index = _read_pack_file(root, "asset-index")
+    try:
+        validate_json_schema(_project_brief_schema(), brief)
+        validate_json_schema(_asset_index_schema(), index)
+    except SchemaValidationError as error:
+        raise ProfileError(f"Invalid project pack {project}: {error}") from error
+    if brief["project_id"] != project or index["project_id"] != project:
+        raise ProfileError(f"Project pack IDs must match directory name: {project}")
+    assets = {asset["asset_id"]: asset for asset in index["assets"]}
+    if len(assets) != len(index["assets"]):
+        raise ProfileError(f"Project pack {project} contains duplicate asset_id")
+    missing = set(brief["core_visual_assets"]) - assets.keys()
+    if missing:
+        raise ProfileError(f"Project pack {project} missing indexed core assets: {sorted(missing)}")
+    return ProjectPack(project, root, brief, assets)
