@@ -9,6 +9,8 @@ from vdg.profiles.loader import BrandProfile
 def compile_card(profile: BrandProfile, decision: dict[str, Any], asset_manifest: dict[str, Any] | None = None, project_name: str | None = None) -> str:
     """Render final frozen decisions as an English manual ChatGPT handoff."""
     assets = (asset_manifest or {}).get("assets", []) or profile.config.get("canonical_assets", [])[:3]
+    sources_preloaded = bool(profile.config.get("project_sources_preloaded", False))
+    source_heading = "## Active Project Sources (already uploaded)" if sources_preloaded else "## Upload exactly these files"
     uploads = "\n".join(
         f"- `{asset.get('source_path', asset.get('path'))}` — {', '.join(asset.get('role', ['reference'])) if isinstance(asset.get('role'), list) else asset.get('role', 'reference')}"
         for asset in assets
@@ -27,7 +29,7 @@ def compile_card(profile: BrandProfile, decision: dict[str, Any], asset_manifest
 ## Target ChatGPT Project
 {profile.chatgpt_project_name}
 
-## Upload exactly these files
+{source_heading}
 {uploads}
 
 ## Prompt

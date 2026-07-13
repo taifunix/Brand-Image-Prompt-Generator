@@ -42,8 +42,12 @@ For sponsored posts a valid local pack is mandatory:
    sponsored series. Copy that profile's local Project Instructions into its
    Settings → Instructions.
 2. Open the Project named by the Decision Card.
-3. Upload exactly the listed references; do not bulk-upload a profile folder.
-4. Paste the English prompt unchanged and generate manually.
+3. Upload the profile's permanent reference set once to Project Sources. The
+   Navigator profile uses all eight files in `Reference Images/`.
+4. Treat the Decision Card's **Active Project Sources** list as the small,
+   render-critical subset of those already uploaded files; do not re-upload
+   them for every run.
+5. Paste the English prompt unchanged and generate manually.
 5. Judge the image as operator and record calibration feedback:
 
 ```powershell

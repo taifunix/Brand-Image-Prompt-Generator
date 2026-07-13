@@ -13,7 +13,7 @@ def test_compile_writes_valid_english_decision_card(tmp_path, monkeypatch):
     profiles.mkdir(parents=True)
     (profiles / "profile.yaml").write_text(
         "version: '1.0.0'\nglobal_brand_id: NAVIGATOR\ndisplay_name: Navigator\n"
-        "chatgpt_project_name: Navigator Visuals\ncanonical_assets:\n"
+        "chatgpt_project_name: Navigator Visuals\nproject_sources_preloaded: true\ncanonical_assets:\n"
         "  - asset_id: REF_NAVIGATOR_CHARACTER\n    path: character.png\n    role: identity\n",
         encoding="utf-8",
     )
@@ -29,7 +29,7 @@ def test_compile_writes_valid_english_decision_card(tmp_path, monkeypatch):
     assert "# Decision Card" in card
     assert "## Target ChatGPT Project" in card
     assert "Navigator Visuals" in card
-    assert "## Upload exactly these files" in card
+    assert "## Active Project Sources (already uploaded)" in card
     assert "character.png" in card
     assert "## Prompt" in card
     assert "The useful part is the notebook" not in card
