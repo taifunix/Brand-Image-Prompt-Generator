@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from vdg.core.card_qa import validate_card
-from vdg.handoff.card import compile_card
+from vdg.handoff.card import compile_card, extract_render_prompt
 from vdg.profiles.loader import BrandProfile
 
 
@@ -47,6 +47,9 @@ def test_prompt_names_active_reference_file() -> None:
     ]})
     assert "`AI_SPARK_REFERENCE.png` (AI_SPARK helper identity)" in card
     assert "Framing lock — WHOLE_FIGURE_SAFE" in card
+    prompt = extract_render_prompt(card)
+    assert prompt.startswith("Use these already uploaded Project Source files")
+    assert "`" not in prompt
 
 
 def test_card_qa_requires_a_framing_lock() -> None:

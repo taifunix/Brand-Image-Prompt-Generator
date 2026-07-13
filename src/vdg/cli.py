@@ -2,21 +2,19 @@ from __future__ import annotations
 
 import os
 import json
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
 import typer
 
 from vdg.adapters.codex_cli import CodexCliAdapter, CodexCliError
-from vdg.adapters.files import write_trace
 from vdg.adapters.llm import CodexWorkflowLlm, FixtureLlm
-from vdg.core.card_qa import validate_card
+from vdg.adapters.mysql import ExternalPromptJob, ExternalPromptPoller, MySqlAdapterError, MySqlConfig, MySqlPromptRepository
 from vdg.core.edit import EditConstraintError, compile_edit_packet
-from vdg.core.assets import AssetResolutionError, resolve_asset_manifest
-from vdg.core.series import candidate_repeats_series, load_series_state, update_series_state, write_series_state
-from vdg.core.policy import evaluate_hard_gates, normalize_score_scale, score_candidate, select_winner
-from vdg.core.router import route_request
-from vdg.handoff.card import compile_card, write_card
+from vdg.core.series import load_series_state, update_series_state, write_series_state
+from vdg.handoff.card import extract_render_prompt, write_card
+from vdg.pipeline import CompilationError, compile_post
 from vdg.profiles.loader import ProfileError, load_profile, load_project_pack, normalize_project_id
 
 app = typer.Typer(no_args_is_help=True)
@@ -42,43 +40,10 @@ def compile_command(
         profile = load_profile(profiles_root, brand)
         llm = _llm(output.parent / ".codex-tmp")
         raw_post = post_file.read_text(encoding="utf-8")
-        route = route_request(raw_post)
-        if project and route.project_id and normalize_project_id(project) != route.project_id:
-            raise typer.BadParameter("project argument does not match Project: marker")
-        effective_project = route.project_id or (normalize_project_id(project) if project else None)
-        if route.integration_mode != "ORGANIC" and not effective_project:
-            raise typer.BadParameter("Sponsored runs require Project: <name> or --project")
-        project_pack = load_project_pack(profile, effective_project) if effective_project else None
-        series_state_path = project_pack.root / "series-state.json" if project_pack else None
-        series_state = load_series_state(series_state_path, effective_project, project_pack.brief["default_visual_bridge"]) if route.integration_mode == "SPONSORED_SERIES" and project_pack and series_state_path else None
-        analysis = llm.analyze(route.clean_post_text)
-        approved_asset_ids = [asset["asset_id"] for asset in profile.config.get("canonical_assets", [])]
-        if project_pack:
-            approved_asset_ids.extend(project_pack.assets)
-        candidate_context = {**analysis, "approved_asset_ids": approved_asset_ids}
-        candidates = llm.candidates(candidate_context)
-        if len(candidates) != 3:
-            raise typer.BadParameter("LLM must return exactly three candidates")
-        for candidate in candidates:
-            candidate["scores"] = normalize_score_scale(candidate)
-        if series_state is not None:
-            candidates = [candidate for candidate in candidates if not candidate_repeats_series(series_state, candidate)]
-        winner = select_winner(candidates)
-        if winner is None:
-            write_trace(runs_root, {"status": "NO_VALID_CONCEPT", "route": {"request_class": route.request_class, "integration_mode": route.integration_mode, "project_id": effective_project}, "analysis": analysis, "candidates": candidates, "diagnostics": [{"candidate_id": candidate.get("candidate_id"), "hard_gates": {"passed": evaluate_hard_gates(candidate).passed, "failures": evaluate_hard_gates(candidate).failures}, "score": score_candidate(candidate)} for candidate in candidates]})
-            raise typer.BadParameter("NO_VALID_CONCEPT: no candidate passed gates and score thresholds")
-        if project_pack and not winner.get("asset_plan"):
-            winner["asset_plan"] = list(project_pack.brief["core_visual_assets"][:1])
-        manifest = resolve_asset_manifest(profile, winner, project_pack)
-        card = compile_card(profile, winner, manifest, project_pack.project_id if project_pack else None)
-        review = llm.review_card(card, winner)
-        deterministic_qa = validate_card(card, raw_post)
-        if review.get("status") != "PASS" or not deterministic_qa.passed:
-            raise typer.BadParameter(f"CARD_REPAIR_REQUIRED: {review.get('issues', [])}")
-        write_card(output, card)
-        trace_path = write_trace(runs_root, {"route": {"request_class": route.request_class, "integration_mode": route.integration_mode, "project_id": effective_project}, "analysis": analysis, "candidates": candidates, "winner": winner, "frozen_decision": winner, "asset_manifest": manifest, "series_state_considered": series_state, "card_qa": {"passed": deterministic_qa.passed, "issues": deterministic_qa.issues}})
-        typer.echo(f"DECISION_CARD_READY: {output} (run: {trace_path.parent})")
-    except (ProfileError, AssetResolutionError) as error:
+        result = compile_post(profile, raw_post, llm, runs_root, project_override=project)
+        write_card(output, result.card)
+        typer.echo(f"DECISION_CARD_READY: {output} (run: {result.trace_path.parent})")
+    except (ProfileError, CompilationError) as error:
         raise typer.BadParameter(str(error)) from error
     except CodexCliError as error:
         raise typer.BadParameter(f"PROVIDER_UNAVAILABLE: {error}") from error
@@ -88,6 +53,49 @@ def compile_command(
 def validate_profile(brand: str = typer.Option(..., "--brand"), profiles_root: Path = typer.Option(Path("profiles"), "--profiles-root")) -> None:
     profile = load_profile(profiles_root, brand)
     typer.echo(f"PROFILE_VALID: {profile.global_brand_id}")
+
+
+@app.command("mysql-worker")
+def mysql_worker(
+    profiles_root: Path = typer.Option(Path("profiles"), "--profiles-root"),
+    runs_root: Path = typer.Option(Path("runs"), "--runs-root"),
+    env_file: Path = typer.Option(Path(".env"), "--env-file"),
+    batch_size: int = typer.Option(10, "--batch-size", min=1, max=100),
+    poll_seconds: int = typer.Option(15, "--poll-seconds", min=1, max=3600),
+    once: bool = typer.Option(False, "--once"),
+) -> None:
+    """Claim PENDING TwitterStudio jobs and write only external prompt fields."""
+    try:
+        repository = MySqlPromptRepository.connect(MySqlConfig.from_environment(env_file))
+    except MySqlAdapterError as error:
+        raise typer.BadParameter(str(error)) from error
+
+    def compile_job(job: ExternalPromptJob) -> str:
+        profile = load_profile(profiles_root, job.globalbd_id)
+        result = compile_post(
+            profile,
+            job.final_text,
+            _llm(runs_root / ".codex-tmp"),
+            runs_root,
+            integration_mode=job.visual_integration_mode,
+            visual_project_id=job.visual_project_id,
+        )
+        return extract_render_prompt(result.card)
+
+    try:
+        stale = repository.requeue_stale()
+        if stale:
+            typer.echo(f"MYSQL_REQUEUED_STALE: {stale}")
+        poller = ExternalPromptPoller(repository, compile_job)
+        while True:
+            result = poller.run_once(batch_size)
+            if result.claimed:
+                typer.echo(f"MYSQL_BATCH: claimed={result.claimed} ready={result.ready} errors={result.errors}")
+            if once:
+                return
+            time.sleep(poll_seconds)
+    finally:
+        repository.close()
 
 
 @app.command("compile-edit")

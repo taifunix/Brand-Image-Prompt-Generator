@@ -26,14 +26,16 @@ mode is inferred from `[SPONSORED]` and `[SPONSORED_SERIES]` markers.
 The output is an English Decision Card, not an image. Its upload manifest tells
 an operator exactly which files to attach in the target ChatGPT Project.
 
-## TwitterStudio integration target
+## TwitterStudio integration
 
 In production, VDG reads an approved `final_post` from MySQL and writes the
 Decision Card to MySQL. Existing n8n workflows send the field to Telegram and
 continue publication; VDG has no direct Telegram, n8n, or X adapter.
 
-The file MVP is a contract-compatible substitute for `MySQLPostSource` and
-`MySQLDecisionSink`.
+The file MVP remains a contract-compatible substitute for `MySQLPostSource` and
+`MySQLDecisionSink`. The production `mysql-worker` claims only the dedicated
+external-prompt queue fields and writes a plain renderer prompt back to the
+same final-post row; n8n remains responsible for delivery and publication.
 
 ## Multi-brand rule
 
@@ -77,7 +79,7 @@ recovery from rejected images is planned but explicitly out of scope.
 ## Out of scope for MVP
 
 - automated image generation through ChatGPT or an API;
-- direct Telegram, n8n, MySQL, or X connectivity;
+- direct Telegram, n8n, or X connectivity;
 - automatic repair/regeneration from an image rejection;
 - a web interface;
 - profile inheritance across brands.

@@ -70,6 +70,29 @@ this MVP.
 .\.venv\Scripts\python -m pytest --basetemp .pytest-tmp-local -p no:cacheprovider -q
 ```
 
+## TwitterStudio MySQL worker
+
+After TwitterStudio applies the external-prompt migration, VDG can claim only
+`external_text_prompt_status = 'PENDING'` rows and write only the approved
+external-prompt fields. Copy `.env.example` to the ignored `.env`, set the
+dedicated MySQL worker credentials, then test one polling pass:
+
+```powershell
+.\.venv\Scripts\nvc.exe mysql-worker --once
+```
+
+Run continuously after the one-shot check succeeds:
+
+```powershell
+.\.venv\Scripts\nvc.exe mysql-worker --poll-seconds 15 --batch-size 10
+```
+
+The worker maps `globalbd_id` to the isolated local VDG brand profile. For an
+organic post, `visual_integration_mode` and `visual_project_id` are both
+`NULL`. Sponsored rows require both fields. It writes a plain English renderer
+prompt to `external_text_prompt`; detailed Decision Cards and traces remain
+local under `runs/`.
+
 See [docs/architecture.md](docs/architecture.md),
 [docs/profile-pack-guide.md](docs/profile-pack-guide.md),
 [docs/provider-adapter-guide.md](docs/provider-adapter-guide.md),

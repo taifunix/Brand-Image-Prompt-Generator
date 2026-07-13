@@ -2,8 +2,8 @@
 
 ## Current milestone
 
-**Status:** file-backed CLI MVP implemented on `feat/vdg-file-mvp`; pending
-final verification and integration into the root branch.
+**Status:** file-backed CLI MVP plus MySQL external-prompt worker implemented;
+pending live database migration and one-shot integration verification.
 
 ## Confirmed decisions
 
@@ -53,8 +53,8 @@ final verification and integration into the root branch.
 
 ## Deferred to TwitterStudio integration
 
-- MySQL read/write adapter and n8n/Telegram delivery (the interfaces remain
-  file-based deliberately for MVP).
+- n8n/Telegram delivery remains owned by TwitterStudio; VDG only writes the
+  contracted MySQL external-prompt fields.
 - Automated image inspection or automatic reaction to IMAGE_REJECTED.
 - Direct Image API provider; ChatGPT Images remains a manual handoff.
 
@@ -83,5 +83,5 @@ from the VDG runtime and must not be committed with the real source images:
 Run the verification command in README; use a fresh `--basetemp` directory in
 this restricted Windows environment.
 
-Latest verification: `python -m pytest --basetemp .pytest-tmp-clean-codex -p
-no:cacheprovider -q` — **34 passed** (2026-07-13).
+Latest verification: `python -m pytest --basetemp .pytest-tmp-mysql-final -p
+no:cacheprovider -q` — **38 passed** (2026-07-13).

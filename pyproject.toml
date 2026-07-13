@@ -7,7 +7,7 @@ name = "navigator-visual-decision-generator"
 version = "0.1.0"
 description = "File-backed visual decision compiler for TwitterStudio"
 requires-python = ">=3.12"
-dependencies = ["pydantic>=2.13", "PyYAML>=6.0", "jsonschema>=4.26", "typer>=0.26"]
+dependencies = ["pydantic>=2.13", "PyYAML>=6.0", "jsonschema>=4.26", "typer>=0.26", "PyMySQL>=1.1"]
 
 [project.scripts]
 nvc = "vdg.cli:app"

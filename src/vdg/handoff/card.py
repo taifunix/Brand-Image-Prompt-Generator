@@ -65,3 +65,12 @@ Do not reinterpret the thesis, change the scene module, add claims, add extra ch
 def write_card(path: Path, card: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(card, encoding="utf-8")
+
+
+def extract_render_prompt(card: str) -> str:
+    """Return the plain-text renderer payload from a validated Decision Card."""
+    try:
+        prompt = card.split("## Prompt\n", 1)[1].split("\n\n## Acceptance checklist", 1)[0].strip()
+        return prompt.replace("`", "")
+    except IndexError as error:
+        raise ValueError("Decision Card has no extractable Prompt section") from error

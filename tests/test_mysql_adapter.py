@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from vdg.adapters.mysql import ExternalPromptJob, ExternalPromptPoller, MySqlAdapterError, MySqlConfig
+
+
+def test_mysql_config_reads_local_env_without_exposing_secret(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text("MY_SQL_IP=10.0.0.7\nMY_SQL_LOGIN=worker\nMY_SQL_PASSWORD=not-for-output\n", encoding="utf-8")
+    monkeypatch.delenv("MY_SQL_IP", raising=False)
+    monkeypatch.delenv("MY_SQL_LOGIN", raising=False)
+    monkeypatch.delenv("MY_SQL_PASSWORD", raising=False)
+    config = MySqlConfig.from_environment(env_file)
+    assert config.host == "10.0.0.7"
+    assert config.user == "worker"
+    assert config.database == "twitter_posting_studio"
+    assert "not-for-output" not in repr(config)
+
+
+class _Repository:
+    def __init__(self, jobs: list[ExternalPromptJob]):
+        self.jobs = jobs
+        self.ready_calls: list[tuple[int, str]] = []
+        self.error_calls: list[tuple[int, str]] = []
+
+    def pending(self, _: int) -> list[ExternalPromptJob]:
+        return self.jobs
+
+    def claim(self, _: int) -> bool:
+        return True
+
+    def claimed_job(self, final_post_id: int) -> ExternalPromptJob:
+        return next(job for job in self.jobs if job.final_post_id == final_post_id)
+
+    def ready(self, final_post_id: int, prompt: str) -> bool:
+        self.ready_calls.append((final_post_id, prompt))
+        return True
+
+    def error(self, final_post_id: int, message: str) -> bool:
+        self.error_calls.append((final_post_id, message))
+        return True
+
+
+def _job() -> ExternalPromptJob:
+    return ExternalPromptJob(42, "A final post.", "NAVIGATOR", None, None)
+
+
+def test_poller_claims_and_writes_complete_prompt() -> None:
+    repository = _Repository([_job()])
+    result = ExternalPromptPoller(repository, lambda job: f"Prompt for {job.final_post_id}").run_once(10)
+    assert result.ready == 1
+    assert repository.ready_calls == [(42, "Prompt for 42")]
+    assert not repository.error_calls
+
+
+def test_poller_retries_then_writes_safe_error() -> None:
+    repository = _Repository([_job()])
+    attempts = 0
+
+    def broken(_: ExternalPromptJob) -> str:
+        nonlocal attempts
+        attempts += 1
+        raise RuntimeError("password=should-never-be-written")
+
+    result = ExternalPromptPoller(repository, broken, retries=3, sleep=lambda _: None).run_once(10)
+    assert attempts == 3
+    assert result.errors == 1
+    assert repository.error_calls == [(42, "VDG_RUNTIMEERROR")]
+
+
+def test_mysql_config_requires_all_credentials(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in ("MY_SQL_IP", "MY_SQL_LOGIN", "MY_SQL_PASSWORD"):
+        monkeypatch.delenv(key, raising=False)
+    with pytest.raises(MySqlAdapterError, match="MY_SQL_IP"):
+        MySqlConfig.from_environment(tmp_path / "missing.env")

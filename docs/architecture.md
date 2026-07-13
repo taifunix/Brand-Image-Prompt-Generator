@@ -14,8 +14,25 @@ TwitterStudio final_post
   -> manual ChatGPT Images render
 ```
 
-The only planned production data boundary is MySQL. VDG does not call n8n,
-Telegram, or X. n8n owns delivery and publication orchestration.
+The production data boundary is MySQL. VDG does not call n8n, Telegram, or X.
+n8n owns delivery and publication orchestration.
+
+## MySQL external-prompt worker
+
+`nvc mysql-worker` implements the TwitterStudio external-text-prompt contract.
+It polls a small batch of `PENDING` rows, atomically changes a row to
+`PROCESSING`, re-reads that specific row, runs the normal VDG pipeline, and
+writes one complete plain-English renderer prompt with `READY`. It only updates
+`external_text_prompt`, `external_text_prompt_status`,
+`external_text_prompt_ready_at`, `external_text_prompt_error`, and `updated_at`.
+It never changes `final_text`, main post status, publication state, replies, or
+the Zenno queue.
+
+The job row's `globalbd_id` selects the local profile. `visual_integration_mode`
+and `visual_project_id` are both NULL for organic jobs; sponsored jobs must
+provide both. The worker retries transient compilation failures three times
+with exponential delays, emits only a short safe error on final failure, and
+requeues stale `PROCESSING` rows older than 30 minutes at startup.
 
 ## Layers
 
