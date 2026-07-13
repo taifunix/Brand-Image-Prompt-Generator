@@ -47,6 +47,8 @@ final verification and integration into the root branch.
   canonical asset, and the render prompt names the exact active filename.
 - Frozen framing modes: `WHOLE_FIGURE_SAFE` supports any complete natural pose
   without edge cropping; `WAIST_UP_SAFE` is the only allowed crop.
+- Every Codex CLI stage is ephemeral and receives its own disposable working
+  directory; no previous post or CLI session is resumed across pipeline runs.
 - JSON Schema validation for project briefs/indexes and 34 automated tests.
 
 ## Deferred to TwitterStudio integration
@@ -81,5 +83,5 @@ from the VDG runtime and must not be committed with the real source images:
 Run the verification command in README; use a fresh `--basetemp` directory in
 this restricted Windows environment.
 
-Latest verification: `python -m pytest --basetemp .pytest-tmp-framing-lock -p
+Latest verification: `python -m pytest --basetemp .pytest-tmp-clean-codex -p
 no:cacheprovider -q` — **34 passed** (2026-07-13).

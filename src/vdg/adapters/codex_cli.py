@@ -22,12 +22,16 @@ class CodexCliAdapter:
     def generate(self, schema: dict[str, Any], prompt: str) -> dict[str, Any]:
         self.work_dir.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=self.work_dir) as directory:
-            temp = Path(directory)
+            # Each semantic stage starts a new, disposable Codex workspace.
+            # No previous post, response, session identifier, or run trace is
+            # supplied to the process; only this stage's explicit prompt and
+            # JSON schema are visible.
+            temp = Path(directory).resolve()
             schema_path = temp / "response.schema.json"
             output_path = temp / "response.json"
             schema_path.write_text(json.dumps(schema), encoding="utf-8")
-            command = [self.executable, "exec", "--ephemeral", "--output-schema", str(schema_path), "--output-last-message", str(output_path), prompt]
-            result = subprocess.run(command, cwd=self.work_dir, text=True, capture_output=True, timeout=self.timeout_seconds, check=False)
+            command = [self.executable, "exec", "--ephemeral", "--skip-git-repo-check", "--cd", str(temp), "--output-schema", str(schema_path), "--output-last-message", str(output_path), prompt]
+            result = subprocess.run(command, cwd=temp, text=True, capture_output=True, timeout=self.timeout_seconds, check=False)
             if result.returncode != 0:
                 raise CodexCliError(f"Codex CLI failed ({result.returncode}): {result.stderr.strip()}")
             try:

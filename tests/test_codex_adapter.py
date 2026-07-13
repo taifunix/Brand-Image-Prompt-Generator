@@ -11,6 +11,7 @@ def test_codex_adapter_writes_schema_and_parses_last_message(tmp_path, monkeypat
 
     def fake_run(command, **kwargs):
         captured["command"] = command
+        captured["kwargs"] = kwargs
         schema_file = command[command.index("--output-schema") + 1]
         assert json.loads(open(schema_file, encoding="utf-8").read())["type"] == "object"
         output_file = command[command.index("--output-last-message") + 1]
@@ -22,6 +23,9 @@ def test_codex_adapter_writes_schema_and_parses_last_message(tmp_path, monkeypat
 
     assert adapter.generate({"type": "object"}, "review this") == {"status": "PASS"}
     assert "codex" in captured["command"]
+    assert "--ephemeral" in captured["command"]
+    assert "--skip-git-repo-check" in captured["command"]
+    assert captured["command"][captured["command"].index("--cd") + 1] == str(captured["kwargs"]["cwd"])
 
 
 def test_candidate_schema_is_strict_for_codex_structured_output():
