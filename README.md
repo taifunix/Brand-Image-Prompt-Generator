@@ -42,8 +42,9 @@ For sponsored posts a valid local pack is mandatory:
    sponsored series. Copy that profile's local Project Instructions into its
    Settings → Instructions.
 2. Open the Project named by the Decision Card.
-3. Upload the profile's permanent reference set once to Project Sources. The
-   Navigator profile uses all eight files in `Reference Images/`.
+3. Upload the profile's permanent reference set once to Project Sources. Use
+   the exact local `project_source_assets` list for that brand; the Navigator
+   profile currently includes its canonical sheets and dedicated helper sheets.
 4. Treat the Decision Card's **Active Project Sources** list as the small,
    render-critical subset of those already uploaded files; do not re-upload
    them for every run.

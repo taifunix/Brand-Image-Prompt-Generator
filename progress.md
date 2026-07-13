@@ -54,6 +54,26 @@ final verification and integration into the root branch.
 - Automated image inspection or automatic reaction to IMAGE_REJECTED.
 - Direct Image API provider; ChatGPT Images remains a manual handoff.
 
+## Reference-asset preparation roadmap
+
+The following local, brand-specific reference work is deliberately separate
+from the VDG runtime and must not be committed with the real source images:
+
+1. **Scene reference normalization — next.** Split
+   `06_SOFT_C2_HONEST_REVIEW.png` into
+   `HYPE_VS_USEFUL_SCENE_REFERENCE.png` and
+   `HONEST_REVIEW_SCENE_REFERENCE.png`.
+2. Split `07_COZY_COMMUNITY_SPONSORED.png` into
+   `COZY_LOOP_SCENE_REFERENCE.png`,
+   `COMMUNITY_PULSE_SCENE_REFERENCE.png`, and
+   `SPONSORED_PROJECT_INTEGRATION_REFERENCE.png`.
+3. After the five files exist, register each as a module-specific optional
+   reference. They must be selected only for the matching scene module and
+   never all be active for one render.
+4. Keep `01`, `04`, and `08` intact. Consider focused derivatives of
+   `02_NAVIGATOR_BODY_LANGUAGE.png` only if repeated production renders show
+   pose drift.
+
 ## Verification
 
 Run the verification command in README; use a fresh `--basetemp` directory in
