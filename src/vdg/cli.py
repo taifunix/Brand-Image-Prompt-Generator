@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import typer
@@ -55,3 +57,25 @@ def compile_command(
 def validate_profile(brand: str = typer.Option(..., "--brand"), profiles_root: Path = typer.Option(Path("profiles"), "--profiles-root")) -> None:
     profile = load_profile(profiles_root, brand)
     typer.echo(f"PROFILE_VALID: {profile.global_brand_id}")
+
+
+@app.command("record-feedback")
+def record_feedback(
+    run: str = typer.Option(..., "--run"),
+    verdict: str = typer.Option(..., "--verdict"),
+    note: str = typer.Option("", "--note"),
+    image_path: Path | None = typer.Option(None, "--image-path"),
+    feedback_root: Path = typer.Option(Path("feedback"), "--feedback-root"),
+) -> None:
+    """Store manual image acceptance or rejection as calibration data only."""
+    if verdict not in {"IMAGE_ACCEPTED", "IMAGE_REJECTED"}:
+        raise typer.BadParameter("verdict must be IMAGE_ACCEPTED or IMAGE_REJECTED")
+    feedback_root.mkdir(parents=True, exist_ok=True)
+    record = {"run_id": run, "verdict": verdict, "note": note, "image_path": str(image_path) if image_path else None, "recorded_at": datetime.now(UTC).isoformat()}
+    path = feedback_root / f"{run}.json"
+    path.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    typer.echo(f"FEEDBACK_RECORDED: {path}")
+
+
+if __name__ == "__main__":
+    app()

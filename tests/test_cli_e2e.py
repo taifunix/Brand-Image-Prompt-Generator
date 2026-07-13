@@ -32,3 +32,9 @@ def test_compile_writes_valid_english_decision_card(tmp_path, monkeypatch):
     assert "character.png" in card
     assert "## Prompt" in card
     assert "The useful part is the notebook" not in card
+
+
+def test_record_feedback_creates_manual_calibration_record(tmp_path):
+    result = CliRunner().invoke(app, ["record-feedback", "--run", "run-1", "--verdict", "IMAGE_REJECTED", "--note", "too much text", "--feedback-root", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert "IMAGE_REJECTED" in (tmp_path / "run-1.json").read_text(encoding="utf-8")
