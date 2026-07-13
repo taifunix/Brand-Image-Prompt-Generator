@@ -7,6 +7,7 @@ import typer
 
 from vdg.adapters.codex_cli import CodexCliAdapter
 from vdg.adapters.llm import CodexWorkflowLlm, FixtureLlm
+from vdg.core.card_qa import validate_card
 from vdg.core.policy import select_winner
 from vdg.handoff.card import compile_card, write_card
 from vdg.profiles.loader import ProfileError, load_profile
@@ -41,7 +42,8 @@ def compile_command(
             raise typer.BadParameter("NO_VALID_CONCEPT: no candidate passed gates and score thresholds")
         card = compile_card(profile, winner)
         review = llm.review_card(card, winner)
-        if review.get("status") != "PASS":
+        deterministic_qa = validate_card(card, post_file.read_text(encoding="utf-8"))
+        if review.get("status") != "PASS" or not deterministic_qa.passed:
             raise typer.BadParameter(f"CARD_REPAIR_REQUIRED: {review.get('issues', [])}")
         write_card(output, card)
         typer.echo(f"DECISION_CARD_READY: {output}")
