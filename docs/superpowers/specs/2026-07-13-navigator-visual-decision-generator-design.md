@@ -137,7 +137,7 @@ RECEIVED
 10. Re-run deterministic validation and write the Card only on success.
 
 Card-only defects return `CARD_REPAIR_REQUIRED` and may regenerate wording or
-the upload manifest without changing the frozen decision. Concept defects return
+the active-source manifest without changing the frozen decision. Concept defects return
 `CONCEPT_REBUILD` and require a fresh candidate set. After bounded retries,
 failure becomes `NO_VALID_CONCEPT`; the system never emits the best invalid
 candidate.
@@ -149,22 +149,26 @@ The final Markdown card has these exact sections:
 ```markdown
 # Decision Card
 ## Target ChatGPT Project
-## Upload exactly these files
+## Active Project Sources (already uploaded)
 ## Prompt
 ## Acceptance checklist
 ## Do not change
 ```
 
 It is English-only. It does not include the source post, internal reasoning,
-alternative concepts, or unapproved factual claims. The upload manifest is
-minimal: canonical character reference; helper/mascot only when functionally
-needed; one additional rendering, pose, project, UI, or logo source only when
-critical. It never exceeds three files.
+alternative concepts, or unapproved factual claims. Profiles with permanent
+Project Sources receive an active-source manifest; profiles without them receive
+an upload manifest. Both are minimal active sets: canonical character
+reference; helper/mascot only when functionally needed; one additional
+rendering, pose, project, UI, or logo source only when critical. The active set
+never exceeds three files, while a Project may retain a larger permanent brand
+source pack.
 
 ## 8. Human render and feedback
 
-The operator manually pastes the validated Card into the named ChatGPT Project,
-attaches the listed files, and generates an image. The operator judges the
+The operator manually pastes the validated Prompt section into the named ChatGPT
+Project and generates an image. Permanent Project Sources are uploaded once
+during Project setup; the Card identifies the active subset. The operator judges the
 image—not the Card—and records `IMAGE_ACCEPTED` or `IMAGE_REJECTED` with an
 optional note and image path.
 

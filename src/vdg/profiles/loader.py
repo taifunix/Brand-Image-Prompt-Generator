@@ -53,6 +53,19 @@ def load_profile(profile_root: Path, brand_id: str) -> BrandProfile:
     for field in ("display_name", "chatgpt_project_name"):
         if not isinstance(config.get(field), str) or not config[field].strip():
             raise ProfileError(f"Profile {requested} is missing required field: {field}")
+    instructions = config.get("chatgpt_project_instructions")
+    if instructions is not None:
+        if not isinstance(instructions, str) or not (path.parent / instructions).is_file():
+            raise ProfileError(f"Profile {requested} declares a missing Project Instructions file: {instructions}")
+    sources = config.get("project_source_assets")
+    if sources is not None:
+        if not isinstance(sources, list) or not all(isinstance(source, str) for source in sources):
+            raise ProfileError(f"Profile {requested} project_source_assets must be a list of file paths")
+        for source in sources:
+            source_path = Path(source)
+            resolved = source_path if source_path.is_absolute() else path.parent / source_path
+            if not resolved.is_file():
+                raise ProfileError(f"Profile {requested} declares a missing Project Source file: {source}")
     return BrandProfile(actual, config["display_name"], config["chatgpt_project_name"], path.parent, config)
 
 
