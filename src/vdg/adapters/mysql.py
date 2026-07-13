@@ -121,7 +121,7 @@ WHERE id = %s AND external_text_prompt_status = 'PROCESSING'""", (safe, final_po
             cursor.execute("""UPDATE twitter_posting_studio.content_final_posts
 SET external_text_prompt_status = 'PENDING', external_text_prompt_error = 'Requeued after stale processing timeout', updated_at = CURRENT_TIMESTAMP
 WHERE external_text_prompt_status = 'PROCESSING'
-  AND updated_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 30 MINUTE)""")
+  AND updated_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 5 MINUTE)""")
             changed = cursor.rowcount
         self.connection.commit()
         return int(changed)

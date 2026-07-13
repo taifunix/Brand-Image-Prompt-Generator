@@ -44,6 +44,31 @@ class _Repository:
         return True
 
 
+class _Cursor:
+    def __init__(self, connection):
+        self.connection = connection
+        self.rowcount = 0
+
+    def __enter__(self): return self
+    def __exit__(self, *_): return None
+    def execute(self, sql, parameters=None): self.connection.sql = sql
+
+
+class _Connection:
+    def __init__(self): self.sql = ""; self.commits = 0
+    def cursor(self): return _Cursor(self)
+    def commit(self): self.commits += 1
+
+
+def test_stale_processing_is_reclaimed_after_five_minutes() -> None:
+    from vdg.adapters.mysql import MySqlPromptRepository
+
+    connection = _Connection()
+    MySqlPromptRepository(connection).requeue_stale()
+    assert "INTERVAL 5 MINUTE" in connection.sql
+    assert connection.commits == 1
+
+
 def _job() -> ExternalPromptJob:
     return ExternalPromptJob(42, "A final post.", "NAVIGATOR", None, None)
 

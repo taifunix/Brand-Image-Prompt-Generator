@@ -32,7 +32,7 @@ The job row's `globalbd_id` selects the local profile. `visual_integration_mode`
 and `visual_project_id` are both NULL for organic jobs; sponsored jobs must
 provide both. The worker retries transient compilation failures three times
 with exponential delays, emits only a short safe error on final failure, and
-requeues stale `PROCESSING` rows older than 30 minutes at startup.
+requeues stale `PROCESSING` rows older than 5 minutes at startup.
 
 ## Layers
 
