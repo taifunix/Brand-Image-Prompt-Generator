@@ -1,0 +1,66 @@
+# Navigator Visual Decision Generator — Repository Guidance
+
+## Purpose
+
+This repository contains the Navigator Visual Decision Generator (VDG), a
+deterministic visual-decision subsystem for TwitterStudio. It turns an approved
+post into a validated English Decision Card for manual use in ChatGPT Images.
+VDG does not publish to Telegram or X.
+
+## Context loading
+
+Read these root documents before working on the system:
+
+- `PRD.md` — product boundary and requirements.
+- `README.md` — repository map and local workflow.
+- `progress.md` — current implementation status and next milestone.
+
+Load feature-specific context only when it is relevant:
+
+- `docs/architecture.md` for module boundaries and future MySQL integration.
+- `docs/pipeline.md` for the runtime flow and state model.
+- `docs/decision-card.md` for manual ChatGPT Images handoff.
+- `docs/integrations/twitterstudio.md` for upstream/downstream contracts.
+- `docs/superpowers/specs/` for approved designs.
+- `docs/superpowers/plans/` for approved implementation plans.
+
+## Non-negotiable product rules
+
+- Keep the source specification under `Navigator_Visual_Compiler/` intact. Do not silently
+  rewrite its schemas, weights, hard gates, or source-authority rules.
+- Extend incomplete source schemas through runtime envelopes; do not alter the
+  source contract to add runtime-only fields.
+- Scope every runtime operation by `global_brand_id`; no registries, assets,
+  project packs, ChatGPT Project instructions, or series histories may cross
+  brand boundaries.
+- Keep real brand profiles, project-specific rules, and reference assets local.
+  Git tracks only the generic profile template and profile-validation contracts.
+- Use Codex CLI only for semantic analysis, concept generation, and independent
+  Decision Card review. Gates, scoring, freeze, asset limits, and schema checks
+  must be deterministic code.
+- Emit exactly three concept candidates before filtering. Never choose the best
+  of invalid candidates.
+- A Decision Card must be validated before it is written to the external sink.
+- The manual renderer is ChatGPT Images. VDG emits instructions and an upload
+  manifest; it does not automate ChatGPT, Telegram, n8n, or X.
+- Human feedback on generated images is calibration data in the MVP. Do not
+  automatically modify a profile, regenerate a card, or change rules from it.
+
+## Engineering rules
+
+- Use Python 3.12+, typed Pydantic contracts, `jsonschema`, PyYAML, Typer, and
+  pytest unless an approved plan explicitly changes this.
+- Keep adapters replaceable: file adapters in MVP; MySQL adapters later.
+- Preserve an auditable trace with source/rule provenance, never secrets.
+- Treat `runs/`, local input/output, credentials, generated images, unpublished
+  post text, real profile packs, and reference assets as local data. They must
+  remain ignored by Git.
+- Use `apply_patch` for file edits. Do not reset, discard, or rewrite unrelated
+  user changes.
+- Validate profile YAML and all JSON outputs before advancing the pipeline.
+
+## Verification
+
+When implementation exists, run the smallest relevant test set first, then the
+full suite before reporting completion. Do not claim passing tests without
+recording their command and result in `progress.md`.

@@ -1,0 +1,64 @@
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.kdbx
+service-account*.json
+*token*.json
+
+# Local Codex/agent state and editor configuration
+.codex/
+.agents/
+.vscode/
+.idea/
+
+# Python and Node build artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+node_modules/
+dist/
+build/
+*.egg-info/
+
+# Runtime data: unpublished input, output, traces, images, and human feedback
+runs/
+storage/
+logs/
+tmp/
+input/*
+!input/.gitkeep
+output/*
+!output/.gitkeep
+feedback/*
+!feedback/.gitkeep
+generated-images/
+uploads/
+
+# Production data exports and private assets
+data/**/*.sql
+data/**/*.csv
+Reference Images/
+Navigator_Visual_Compiler/
+profiles/*
+!profiles/.gitkeep
+!profiles/_template/
+!profiles/_template/**
+
+# OS files
+.DS_Store
+Thumbs.db
