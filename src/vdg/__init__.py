@@ -1,0 +1,1 @@
+"""Navigator Visual Decision Generator."""
