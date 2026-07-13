@@ -5,7 +5,8 @@ from pathlib import Path
 
 import typer
 
-from vdg.adapters.llm import FixtureLlm
+from vdg.adapters.codex_cli import CodexCliAdapter
+from vdg.adapters.llm import CodexWorkflowLlm, FixtureLlm
 from vdg.core.policy import select_winner
 from vdg.handoff.card import compile_card, write_card
 from vdg.profiles.loader import ProfileError, load_profile
@@ -13,10 +14,10 @@ from vdg.profiles.loader import ProfileError, load_profile
 app = typer.Typer(no_args_is_help=True)
 
 
-def _llm() -> FixtureLlm:
+def _llm(work_dir: Path):
     if os.environ.get("VDG_FIXTURE_LLM") == "1":
         return FixtureLlm()
-    raise typer.BadParameter("No LLM provider configured. Set VDG_FIXTURE_LLM=1 for deterministic local testing.")
+    return CodexWorkflowLlm(CodexCliAdapter(work_dir=work_dir))
 
 
 @app.command("compile")
@@ -30,7 +31,7 @@ def compile_command(
     """Compile a validated Decision Card from a publication-ready post."""
     try:
         profile = load_profile(profiles_root, brand)
-        llm = _llm()
+        llm = _llm(output.parent / ".codex-tmp")
         analysis = llm.analyze(post_file.read_text(encoding="utf-8"))
         candidates = llm.candidates(analysis)
         if len(candidates) != 3:

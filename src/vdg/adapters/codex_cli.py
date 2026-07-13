@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+
+
+class CodexCliError(RuntimeError):
+    """Raised when Codex CLI cannot produce a structured response."""
+
+
+class CodexCliAdapter:
+    """Minimal, provider-independent boundary over `codex exec`."""
+
+    def __init__(self, work_dir: Path, executable: str = "codex", timeout_seconds: int = 180):
+        self.work_dir = work_dir
+        self.executable = executable
+        self.timeout_seconds = timeout_seconds
+
+    def generate(self, schema: dict[str, Any], prompt: str) -> dict[str, Any]:
+        self.work_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=self.work_dir) as directory:
+            temp = Path(directory)
+            schema_path = temp / "response.schema.json"
+            output_path = temp / "response.json"
+            schema_path.write_text(json.dumps(schema), encoding="utf-8")
+            command = [self.executable, "exec", "--ephemeral", "--output-schema", str(schema_path), "--output-last-message", str(output_path), prompt]
+            result = subprocess.run(command, cwd=self.work_dir, text=True, capture_output=True, timeout=self.timeout_seconds, check=False)
+            if result.returncode != 0:
+                raise CodexCliError(f"Codex CLI failed ({result.returncode}): {result.stderr.strip()}")
+            try:
+                return json.loads(output_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as error:
+                raise CodexCliError("Codex CLI did not return valid JSON") from error

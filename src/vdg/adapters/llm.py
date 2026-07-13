@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
+from vdg.adapters.codex_cli import CodexCliAdapter
+
 
 class StructuredLlm(Protocol):
     def analyze(self, post_text: str) -> dict[str, Any]: ...
@@ -20,3 +22,22 @@ class FixtureLlm:
 
     def review_card(self, card: str, decision: dict[str, Any]) -> dict[str, Any]:
         return {"status": "PASS", "issues": []}
+
+
+class CodexWorkflowLlm:
+    """Codex-backed semantic stages with explicit JSON contracts."""
+    def __init__(self, adapter: CodexCliAdapter):
+        self.adapter = adapter
+
+    def analyze(self, post_text: str) -> dict[str, Any]:
+        schema = {"type": "object", "required": ["core_claim", "visual_thesis", "message_function", "visual_grammar", "scene_module"], "properties": {"core_claim": {"type": "string"}, "visual_thesis": {"type": "string", "pattern": "^The viewer should instantly understand that"}, "message_function": {"type": "string"}, "visual_grammar": {"type": "string"}, "scene_module": {"type": "string"}}, "additionalProperties": False}
+        return self.adapter.generate(schema, "Analyze this post for a visual-decision compiler. Return JSON only. Do not invent facts.\nPOST:\n" + post_text)
+
+    def candidates(self, analysis: dict[str, Any]) -> list[dict[str, Any]]:
+        schema = {"type": "object", "required": ["candidates"], "properties": {"candidates": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "object"}}}, "additionalProperties": False}
+        result = self.adapter.generate(schema, "Create exactly three materially distinct visual candidates for this fixed analysis. Return JSON only.\nANALYSIS:\n" + str(analysis))
+        return result["candidates"]
+
+    def review_card(self, card: str, decision: dict[str, Any]) -> dict[str, Any]:
+        schema = {"type": "object", "required": ["status", "issues"], "properties": {"status": {"enum": ["PASS", "REPAIR"]}, "issues": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": False}
+        return self.adapter.generate(schema, "Independently review this Decision Card against the frozen decision. Return JSON only.\nDECISION:\n" + str(decision) + "\nCARD:\n" + card)
