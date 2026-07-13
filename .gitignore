@@ -19,6 +19,7 @@ service-account*.json
 .agents/
 .vscode/
 .idea/
+.worktrees/
 
 # Python and Node build artifacts
 __pycache__/
