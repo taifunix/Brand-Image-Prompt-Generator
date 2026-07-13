@@ -80,6 +80,19 @@ from the VDG runtime and must not be committed with the real source images:
    `02_NAVIGATOR_BODY_LANGUAGE.png` only if repeated production renders show
    pose drift.
 
+## MySQL worker operations roadmap
+
+1. **Pending administrator action.** Register `TwitterStudio VDG MySQL Worker`
+   in Windows Task Scheduler under the authenticated `Vibecoder` account with
+   an `At logon` trigger, working directory
+   `C:\Users\Vibecoder\!MyProjects\TwitterImage`, and command
+   `nvc.exe mysql-worker --poll-seconds 15 --batch-size 10`.
+2. Configure Task Scheduler to refuse a second concurrent instance and restart
+   after failure.
+3. After the persistent task is confirmed running, stop the temporary worker
+   process started for initial integration (`PID 12628` at the time of this
+   entry) to prevent duplicate polling.
+
 ## Verification
 
 Run the verification command in README; use a fresh `--basetemp` directory in
