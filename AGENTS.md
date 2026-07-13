@@ -50,6 +50,8 @@ Load feature-specific context only when it is relevant:
 
 - Use Python 3.12+, typed Pydantic contracts, `jsonschema`, PyYAML, Typer, and
   pytest unless an approved plan explicitly changes this.
+- Every Git commit message must be written in clear, human-readable English and
+  state the substantive content of the commit.
 - Keep adapters replaceable: file adapters in MVP; MySQL adapters later.
 - Preserve an auditable trace with source/rule provenance, never secrets.
 - Treat `runs/`, local input/output, credentials, generated images, unpublished
