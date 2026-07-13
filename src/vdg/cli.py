@@ -8,9 +8,11 @@ from pathlib import Path
 import typer
 
 from vdg.adapters.codex_cli import CodexCliAdapter
+from vdg.adapters.files import write_trace
 from vdg.adapters.llm import CodexWorkflowLlm, FixtureLlm
 from vdg.core.card_qa import validate_card
 from vdg.core.policy import select_winner
+from vdg.core.router import route_request
 from vdg.handoff.card import compile_card, write_card
 from vdg.profiles.loader import ProfileError, load_profile
 
@@ -30,12 +32,17 @@ def compile_command(
     output: Path = typer.Option(..., "--output"),
     profiles_root: Path = typer.Option(Path("profiles"), "--profiles-root"),
     project: str | None = typer.Option(None, "--project"),
+    runs_root: Path = typer.Option(Path("runs"), "--runs-root"),
 ) -> None:
     """Compile a validated Decision Card from a publication-ready post."""
     try:
         profile = load_profile(profiles_root, brand)
         llm = _llm(output.parent / ".codex-tmp")
-        analysis = llm.analyze(post_file.read_text(encoding="utf-8"))
+        raw_post = post_file.read_text(encoding="utf-8")
+        route = route_request(raw_post)
+        if project and route.project_id and project.upper() != route.project_id:
+            raise typer.BadParameter("project argument does not match Project: marker")
+        analysis = llm.analyze(route.clean_post_text)
         candidates = llm.candidates(analysis)
         if len(candidates) != 3:
             raise typer.BadParameter("LLM must return exactly three candidates")
@@ -44,10 +51,11 @@ def compile_command(
             raise typer.BadParameter("NO_VALID_CONCEPT: no candidate passed gates and score thresholds")
         card = compile_card(profile, winner)
         review = llm.review_card(card, winner)
-        deterministic_qa = validate_card(card, post_file.read_text(encoding="utf-8"))
+        deterministic_qa = validate_card(card, raw_post)
         if review.get("status") != "PASS" or not deterministic_qa.passed:
             raise typer.BadParameter(f"CARD_REPAIR_REQUIRED: {review.get('issues', [])}")
         write_card(output, card)
+        write_trace(runs_root, {"route": {"request_class": route.request_class, "integration_mode": route.integration_mode, "project_id": route.project_id}, "analysis": analysis, "candidates": candidates, "winner": winner, "card_qa": {"passed": deterministic_qa.passed, "issues": deterministic_qa.issues}})
         typer.echo(f"DECISION_CARD_READY: {output}")
     except ProfileError as error:
         raise typer.BadParameter(str(error)) from error
