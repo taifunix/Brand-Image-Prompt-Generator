@@ -43,7 +43,9 @@ final verification and integration into the root branch.
   accepted-only series-state updates.
 - English Decision Card, independent Card review, deterministic Card QA,
   IMAGE_EDIT packet and manual image feedback records.
-- JSON Schema validation for project briefs/indexes and 22 automated tests.
+- Dedicated helper-reference mapping: a selected helper resolves to its own
+  canonical asset, and the render prompt names the exact active filename.
+- JSON Schema validation for project briefs/indexes and 33 automated tests.
 
 ## Deferred to TwitterStudio integration
 

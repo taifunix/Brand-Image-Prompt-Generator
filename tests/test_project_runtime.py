@@ -48,6 +48,24 @@ def test_project_pack_loads_validates_and_resolves_assets(tmp_path: Path) -> Non
     assert [asset["asset_id"] for asset in manifest["assets"]] == ["navigator_sheet", "sleep_logo"]
 
 
+def test_selected_helper_resolves_to_its_dedicated_reference(tmp_path: Path) -> None:
+    profile_path = _profile(tmp_path)
+    profile_path.write_text(
+        profile_path.read_text(encoding="utf-8")
+        + "  - asset_id: ai_spark_sheet\n"
+          "    path: assets/AI_SPARK_REFERENCE.png\n"
+          "    role: [helper_identity]\n"
+          "    authority_scope: [helper_identity]\n"
+          "    prompt_reference: AI_SPARK helper identity\n"
+          "helper_assets:\n"
+          "  AI_SPARK: ai_spark_sheet\n",
+        encoding="utf-8",
+    )
+    manifest = resolve_asset_manifest(load_profile(tmp_path, "NAV"), {"helper": "AI_SPARK", "asset_plan": []})
+    assert [asset["asset_id"] for asset in manifest["assets"]] == ["navigator_sheet", "ai_spark_sheet"]
+    assert manifest["assets"][1]["prompt_reference"] == "AI_SPARK helper identity"
+
+
 def test_invalid_project_weight_is_rejected(tmp_path: Path) -> None:
     _profile(tmp_path)
     project = tmp_path / "NAV" / "projects" / "SLEEPAGOTCHI"

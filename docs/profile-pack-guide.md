@@ -40,3 +40,7 @@ preservation limits. No absent logo, UI, mascot, claim or metric is invented.
 
 The runtime creates an upload manifest from the canonical brand asset plus only
 the selected helper/project/rendering assets, always at most three files.
+For a helper, declare a `helper_assets` mapping in `profile.yaml` from its
+registry ID to a dedicated `canonical_assets` item. Include `prompt_reference`
+on every active canonical asset: VDG will embed the actual filename and this
+short authority description in the final renderer prompt.

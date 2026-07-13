@@ -29,3 +29,10 @@ Navigator reference pack — but it never asks the renderer to treat every sourc
 as equally active for one render. ChatGPT Project Instructions provide
 permanent brand policy; the Decision Card is the fixed decision for one render
 and overrides no profile locks.
+
+Each active source is named twice: with its stable `asset_id` in the manifest
+and with its exact basename (for example, `AI_SPARK_REFERENCE.png`) inside the
+render prompt. This prevents a renderer from treating `AI_SPARK` or a panel
+title as an ambiguous reference. A profile can declare `helper_assets` to map
+each helper ID to its dedicated canonical reference file; a selected helper is
+then automatically included in the active set.

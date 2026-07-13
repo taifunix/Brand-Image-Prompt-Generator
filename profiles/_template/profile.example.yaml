@@ -12,3 +12,11 @@ canonical_assets:
     path: "canonical-assets/character-sheet.png"
     role: ["character_identity"]
     authority_scope: ["character_identity"]
+    prompt_reference: "canonical character identity"
+  - asset_id: "REF_HELPER_AI_SPARK"
+    path: "canonical-assets/AI_SPARK_REFERENCE.png"
+    role: ["helper_identity"]
+    authority_scope: ["helper_identity"]
+    prompt_reference: "AI_SPARK helper identity; use only when AI_SPARK is selected"
+helper_assets:
+  AI_SPARK: "REF_HELPER_AI_SPARK"

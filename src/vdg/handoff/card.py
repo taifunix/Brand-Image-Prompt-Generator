@@ -15,6 +15,16 @@ def compile_card(profile: BrandProfile, decision: dict[str, Any], asset_manifest
         f"- `{asset.get('source_path', asset.get('path'))}` — {', '.join(asset.get('role', ['reference'])) if isinstance(asset.get('role'), list) else asset.get('role', 'reference')}"
         for asset in assets
     ) or "- No additional upload required."
+    active_reference_names = "; ".join(
+        f"`{Path(str(asset.get('source_path', asset.get('path')))).name}`"
+        + (f" ({asset['prompt_reference']})" if asset.get("prompt_reference") else "")
+        for asset in assets
+    )
+    source_instruction = (
+        f"Use these already uploaded Project Source files as the active visual references: {active_reference_names}."
+        if sources_preloaded
+        else f"Use these uploaded files as the active visual references: {active_reference_names}."
+    )
     project_line = f" Use the approved {project_name} project identity only where listed in the uploads." if project_name else ""
     labels = decision.get("text_plan", {}).get("labels", [])
     text_line = f" Use only these short labels if rendered: {', '.join(labels)}; no other text." if labels else " Do not render text."
@@ -33,7 +43,7 @@ def compile_card(profile: BrandProfile, decision: dict[str, Any], asset_manifest
 {uploads}
 
 ## Prompt
-Create one {decision.get('aspect_ratio', '4:5')} communication illustration. {thesis}. Show {profile.display_name} actively: {action}. Central metaphor: {metaphor}. Keep one focal point ({focal_point}), one support cluster ({support_cluster}), a simple {decision.get('background_level', 'LEVEL_0')} neutral background, no body text, no dashboard, no cinematic interior, and no unapproved claims or assets.{text_line}{helper_line}{project_line}
+{source_instruction} Create one {decision.get('aspect_ratio', '4:5')} communication illustration. {thesis}. Show {profile.display_name} actively: {action}. Central metaphor: {metaphor}. Keep one focal point ({focal_point}), one support cluster ({support_cluster}), a simple {decision.get('background_level', 'LEVEL_0')} neutral background, no body text, no dashboard, no cinematic interior, and no unapproved claims or assets.{text_line}{helper_line}{project_line}
 
 ## Acceptance checklist
 - One visual thesis and one mobile-readable focal point.

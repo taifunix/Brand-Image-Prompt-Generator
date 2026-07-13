@@ -66,6 +66,18 @@ def load_profile(profile_root: Path, brand_id: str) -> BrandProfile:
             resolved = source_path if source_path.is_absolute() else path.parent / source_path
             if not resolved.is_file():
                 raise ProfileError(f"Profile {requested} declares a missing Project Source file: {source}")
+    helper_assets = config.get("helper_assets")
+    if helper_assets is not None:
+        if not isinstance(helper_assets, dict) or not all(isinstance(helper, str) and isinstance(asset_id, str) for helper, asset_id in helper_assets.items()):
+            raise ProfileError(f"Profile {requested} helper_assets must map helper IDs to canonical asset IDs")
+        canonical_assets = config.get("canonical_assets", [])
+        canonical_ids = {
+            asset.get("asset_id") for asset in canonical_assets
+            if isinstance(asset, dict) and isinstance(asset.get("asset_id"), str)
+        }
+        missing = sorted(set(helper_assets.values()) - canonical_ids)
+        if missing:
+            raise ProfileError(f"Profile {requested} helper_assets reference unknown canonical asset IDs: {missing}")
     return BrandProfile(actual, config["display_name"], config["chatgpt_project_name"], path.parent, config)
 
 
