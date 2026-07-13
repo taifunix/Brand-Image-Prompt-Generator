@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from vdg.core.policy import evaluate_hard_gates, select_winner
+from vdg.core.policy import evaluate_hard_gates, normalize_score_scale, select_winner
 
 
 def _candidate(candidate_id: str = "C1") -> dict[str, object]:
@@ -33,3 +33,11 @@ def test_tie_breaker_prefers_less_text_then_entities_then_assets_then_action() -
     first["text_plan"] = {"labels": ["one"]}
     second["entity_count"] = 2
     assert select_winner([second, first])["candidate_id"] == "C1"
+
+
+def test_five_point_llm_ratings_are_normalized_to_official_weights() -> None:
+    candidate = _candidate()
+    candidate["scores"] = {name: 5 for name in candidate["scores"]}
+    normalized = normalize_score_scale(candidate)
+    assert normalized["post_thesis_accuracy"] == 30
+    assert normalized["graphical_not_textual"] == 20

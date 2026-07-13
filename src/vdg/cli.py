@@ -14,7 +14,7 @@ from vdg.core.card_qa import validate_card
 from vdg.core.edit import EditConstraintError, compile_edit_packet
 from vdg.core.assets import AssetResolutionError, resolve_asset_manifest
 from vdg.core.series import candidate_repeats_series, load_series_state, update_series_state, write_series_state
-from vdg.core.policy import select_winner
+from vdg.core.policy import evaluate_hard_gates, normalize_score_scale, score_candidate, select_winner
 from vdg.core.router import route_request
 from vdg.handoff.card import compile_card, write_card
 from vdg.profiles.loader import ProfileError, load_profile, load_project_pack, normalize_project_id
@@ -52,13 +52,20 @@ def compile_command(
         series_state_path = project_pack.root / "series-state.json" if project_pack else None
         series_state = load_series_state(series_state_path, effective_project, project_pack.brief["default_visual_bridge"]) if route.integration_mode == "SPONSORED_SERIES" and project_pack and series_state_path else None
         analysis = llm.analyze(route.clean_post_text)
-        candidates = llm.candidates(analysis)
+        approved_asset_ids = [asset["asset_id"] for asset in profile.config.get("canonical_assets", [])]
+        if project_pack:
+            approved_asset_ids.extend(project_pack.assets)
+        candidate_context = {**analysis, "approved_asset_ids": approved_asset_ids}
+        candidates = llm.candidates(candidate_context)
         if len(candidates) != 3:
             raise typer.BadParameter("LLM must return exactly three candidates")
+        for candidate in candidates:
+            candidate["scores"] = normalize_score_scale(candidate)
         if series_state is not None:
             candidates = [candidate for candidate in candidates if not candidate_repeats_series(series_state, candidate)]
         winner = select_winner(candidates)
         if winner is None:
+            write_trace(runs_root, {"status": "NO_VALID_CONCEPT", "route": {"request_class": route.request_class, "integration_mode": route.integration_mode, "project_id": effective_project}, "analysis": analysis, "candidates": candidates, "diagnostics": [{"candidate_id": candidate.get("candidate_id"), "hard_gates": {"passed": evaluate_hard_gates(candidate).passed, "failures": evaluate_hard_gates(candidate).failures}, "score": score_candidate(candidate)} for candidate in candidates]})
             raise typer.BadParameter("NO_VALID_CONCEPT: no candidate passed gates and score thresholds")
         if project_pack and not winner.get("asset_plan"):
             winner["asset_plan"] = list(project_pack.brief["core_visual_assets"][:1])

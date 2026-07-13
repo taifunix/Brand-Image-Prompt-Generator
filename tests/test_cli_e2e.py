@@ -86,3 +86,20 @@ def test_compile_reports_provider_unavailability_without_traceback(tmp_path, mon
     result = CliRunner().invoke(app, ["compile", "--brand", "NAVIGATOR", "--profiles-root", str(tmp_path / "profiles"), "--post-file", str(post), "--output", str(tmp_path / "card.md")])
     assert result.exit_code != 0
     assert "PROVIDER_UNAVAILABLE" in result.output
+
+
+def test_no_valid_concept_writes_diagnostic_trace(tmp_path, monkeypatch):
+    profiles = tmp_path / "profiles" / "NAVIGATOR"
+    profiles.mkdir(parents=True)
+    (profiles / "profile.yaml").write_text("global_brand_id: NAVIGATOR\ndisplay_name: Navigator\nchatgpt_project_name: Navigator\ncanonical_assets:\n  - asset_id: ref\n    path: ref.png\n", encoding="utf-8")
+    post = tmp_path / "post.txt"
+    post.write_text("Useful tools win.", encoding="utf-8")
+    class InvalidCandidateLlm:
+        def analyze(self, _: str): return {"visual_thesis": "The viewer should instantly understand that useful tools win."}
+        def candidates(self, _: dict): return [{"candidate_id": str(index), "scores": {}} for index in range(3)]
+    monkeypatch.setattr("vdg.cli._llm", lambda _: InvalidCandidateLlm())
+    runs = tmp_path / "runs"
+    result = CliRunner().invoke(app, ["compile", "--brand", "NAVIGATOR", "--profiles-root", str(tmp_path / "profiles"), "--post-file", str(post), "--output", str(tmp_path / "card.md"), "--runs-root", str(runs)])
+    assert result.exit_code != 0
+    trace = next(runs.glob("*/trace.json")).read_text(encoding="utf-8")
+    assert '"status": "NO_VALID_CONCEPT"' in trace

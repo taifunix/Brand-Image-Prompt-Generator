@@ -13,6 +13,14 @@ class GateResult:
     failures: tuple[str, ...]
 
 
+def normalize_score_scale(candidate: dict[str, Any]) -> dict[str, int]:
+    """Accept a declared weighted score or transparently normalize 0–5 LLM ratings."""
+    scores = candidate.get("scores", {})
+    if scores and all(isinstance(value, int) and 0 <= value <= 5 for value in scores.values()):
+        return {name: round(int(scores.get(name, 0)) / 5 * weight) for name, weight in WEIGHTS.items()}
+    return {name: min(max(int(scores.get(name, 0)), 0), weight) for name, weight in WEIGHTS.items()}
+
+
 def evaluate_hard_gates(candidate: dict[str, Any]) -> GateResult:
     helper = candidate.get("helper")
     helper_functional = helper is None or candidate.get("helper_functional", True)
@@ -35,12 +43,11 @@ def evaluate_hard_gates(candidate: dict[str, Any]) -> GateResult:
 
 
 def score_candidate(candidate: dict[str, Any]) -> int:
-    scores = candidate.get("scores", {})
-    return sum(min(int(scores.get(name, 0)), weight) for name, weight in WEIGHTS.items())
+    return sum(normalize_score_scale(candidate).values())
 
 
 def is_passing_score(candidate: dict[str, Any]) -> bool:
-    scores = candidate.get("scores", {})
+    scores = normalize_score_scale(candidate)
     return score_candidate(candidate) >= 82 and int(scores.get("post_thesis_accuracy", 0)) >= 24 and int(scores.get("graphical_not_textual", 0)) >= 16 and int(scores.get("immediate_readability", 0)) >= 12
 
 

@@ -14,6 +14,15 @@ def compile_card(profile: BrandProfile, decision: dict[str, Any], asset_manifest
         for asset in assets
     ) or "- No additional upload required."
     project_line = f" Use the approved {project_name} project identity only where listed in the uploads." if project_name else ""
+    labels = decision.get("text_plan", {}).get("labels", [])
+    text_line = f" Use only these short labels if rendered: {', '.join(labels)}; no other text." if labels else " Do not render text."
+    helper = decision.get("helper")
+    helper_line = f" Include {helper} only as a subordinate functional helper that supports the focal action; do not add any other character." if helper else " Do not add a helper or extra character."
+    thesis = str(decision["visual_thesis"]).rstrip(".")
+    action = str(decision["primary_action"]).rstrip(".")
+    metaphor = str(decision["central_metaphor"]).rstrip(".")
+    focal_point = str(decision["focal_point"]).rstrip(".")
+    support_cluster = str(decision["support_cluster"]).rstrip(".")
     return f"""# Decision Card
 ## Target ChatGPT Project
 {profile.chatgpt_project_name}
@@ -22,7 +31,7 @@ def compile_card(profile: BrandProfile, decision: dict[str, Any], asset_manifest
 {uploads}
 
 ## Prompt
-Create one {decision.get('aspect_ratio', '4:5')} communication illustration. {decision['visual_thesis']} Show the canonical brand guide actively: {decision['primary_action']}. Central metaphor: {decision['central_metaphor']}. Keep one focal point ({decision['focal_point']}), one support cluster ({decision['support_cluster']}), a simple {decision.get('background_level', 'LEVEL_0')} neutral background, no body text, no dashboard, no cinematic interior, and no unapproved claims or assets.{project_line}
+Create one {decision.get('aspect_ratio', '4:5')} communication illustration. {thesis}. Show {profile.display_name} actively: {action}. Central metaphor: {metaphor}. Keep one focal point ({focal_point}), one support cluster ({support_cluster}), a simple {decision.get('background_level', 'LEVEL_0')} neutral background, no body text, no dashboard, no cinematic interior, and no unapproved claims or assets.{text_line}{helper_line}{project_line}
 
 ## Acceptance checklist
 - One visual thesis and one mobile-readable focal point.

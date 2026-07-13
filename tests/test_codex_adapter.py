@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 from vdg.adapters.codex_cli import CodexCliAdapter
+from vdg.adapters.llm import CodexWorkflowLlm
 
 
 def test_codex_adapter_writes_schema_and_parses_last_message(tmp_path, monkeypatch):
@@ -21,3 +22,22 @@ def test_codex_adapter_writes_schema_and_parses_last_message(tmp_path, monkeypat
 
     assert adapter.generate({"type": "object"}, "review this") == {"status": "PASS"}
     assert "codex" in captured["command"]
+
+
+def test_candidate_schema_is_strict_for_codex_structured_output():
+    class CapturingAdapter:
+        def generate(self, schema, prompt):
+            assert schema["properties"]["candidates"]["items"]["additionalProperties"] is False
+            assert schema["properties"]["candidates"]["items"]["properties"]["support_cluster"]["type"] == "string"
+            text_plan = schema["properties"]["candidates"]["items"]["properties"]["text_plan"]
+            assert set(text_plan["required"]) == set(text_plan["properties"])
+            return {"candidates": []}
+    assert CodexWorkflowLlm(CapturingAdapter()).candidates({}) == []
+
+
+def test_candidate_prompt_receives_only_approved_asset_ids():
+    class CapturingAdapter:
+        def generate(self, schema, prompt):
+            assert '"approved_asset_ids": ["REF_NAVIGATOR"]' in prompt
+            return {"candidates": []}
+    CodexWorkflowLlm(CapturingAdapter()).candidates({"approved_asset_ids": ["REF_NAVIGATOR"]})
