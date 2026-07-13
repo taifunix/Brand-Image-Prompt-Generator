@@ -1,7 +1,7 @@
 # Navigator Visual Decision Generator — Design
 
-**Date:** 2026-07-13  
-**Status:** approved design, awaiting written-spec review  
+**Date:** 2026-07-13
+**Status:** approved design, awaiting written-spec review
 **Scope:** file-backed MVP for the TwitterStudio visual-decision subsystem
 
 ## 1. Outcome
