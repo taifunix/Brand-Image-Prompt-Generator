@@ -116,10 +116,10 @@ WHERE id = %s AND external_text_prompt_status = 'PROCESSING'""", (prompt, final_
 SET external_text_prompt_status = 'ERROR', external_text_prompt_error = %s, updated_at = CURRENT_TIMESTAMP
 WHERE id = %s AND external_text_prompt_status = 'PROCESSING'""", (safe, final_post_id))
 
-    def requeue_stale(self) -> int:
+    def fail_stale(self) -> int:
         with self.connection.cursor() as cursor:
             cursor.execute("""UPDATE twitter_posting_studio.content_final_posts
-SET external_text_prompt_status = 'PENDING', external_text_prompt_error = 'Requeued after stale processing timeout', updated_at = CURRENT_TIMESTAMP
+SET external_text_prompt_status = 'ERROR', external_text_prompt_error = 'VDG timeout after 5 minutes', updated_at = CURRENT_TIMESTAMP
 WHERE external_text_prompt_status = 'PROCESSING'
   AND updated_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 5 MINUTE)""")
             changed = cursor.rowcount
@@ -154,7 +154,7 @@ class PollResult:
 
 
 class ExternalPromptPoller:
-    def __init__(self, repository: MySqlPromptRepository, compiler: Callable[[ExternalPromptJob], str], retries: int = 3, sleep: Callable[[float], None] = time.sleep):
+    def __init__(self, repository: MySqlPromptRepository, compiler: Callable[[ExternalPromptJob], str], retries: int = 1, sleep: Callable[[float], None] = time.sleep):
         self.repository, self.compiler, self.retries, self.sleep = repository, compiler, retries, sleep
 
     def run_once(self, batch_size: int) -> PollResult:
@@ -190,6 +190,8 @@ class ExternalPromptPoller:
 
     @staticmethod
     def _safe_error(error: Exception) -> str:
+        if "deadline exceeded" in str(error).lower():
+            return "VDG_TIMEOUT_5_MINUTES"
         if isinstance(error, MySqlAdapterError):
             return str(error)
         name = type(error).__name__.upper()

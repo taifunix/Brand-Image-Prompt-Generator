@@ -28,6 +28,22 @@ def test_codex_adapter_writes_schema_and_parses_last_message(tmp_path, monkeypat
     assert captured["command"][captured["command"].index("--cd") + 1] == str(captured["kwargs"]["cwd"])
 
 
+def test_codex_adapter_caps_stage_timeout_at_the_job_deadline(tmp_path, monkeypatch):
+    captured: dict[str, object] = {}
+
+    def fake_run(command, **kwargs):
+        captured["timeout"] = kwargs["timeout"]
+        output_file = command[command.index("--output-last-message") + 1]
+        open(output_file, "w", encoding="utf-8").write('{"status":"PASS"}')
+        return type("Completed", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+
+    monkeypatch.setattr("vdg.adapters.codex_cli.subprocess.run", fake_run)
+    monkeypatch.setattr("vdg.adapters.codex_cli.time.monotonic", lambda: 100.0)
+    adapter = CodexCliAdapter(work_dir=tmp_path, timeout_seconds=180, deadline=101.0)
+    assert adapter.generate({"type": "object"}, "review") == {"status": "PASS"}
+    assert captured["timeout"] == 1.0
+
+
 def test_candidate_schema_is_strict_for_codex_structured_output():
     class CapturingAdapter:
         def generate(self, schema, prompt):

@@ -20,10 +20,10 @@ from vdg.profiles.loader import ProfileError, load_profile, load_project_pack, n
 app = typer.Typer(no_args_is_help=True)
 
 
-def _llm(work_dir: Path):
+def _llm(work_dir: Path, deadline: float | None = None):
     if os.environ.get("VDG_FIXTURE_LLM") == "1":
         return FixtureLlm()
-    return CodexWorkflowLlm(CodexCliAdapter(work_dir=work_dir))
+    return CodexWorkflowLlm(CodexCliAdapter(work_dir=work_dir, deadline=deadline))
 
 
 @app.command("compile")
@@ -71,22 +71,25 @@ def mysql_worker(
         raise typer.BadParameter(str(error)) from error
 
     def compile_job(job: ExternalPromptJob) -> str:
+        deadline = time.monotonic() + 300
         profile = load_profile(profiles_root, job.globalbd_id)
         result = compile_post(
             profile,
             job.final_text,
-            _llm(runs_root / ".codex-tmp"),
+            _llm(runs_root / ".codex-tmp", deadline=deadline),
             runs_root,
             integration_mode=job.visual_integration_mode,
             visual_project_id=job.visual_project_id,
         )
+        if time.monotonic() > deadline:
+            raise CompilationError("generation deadline exceeded")
         return extract_render_prompt(result.card)
 
     try:
-        stale = repository.requeue_stale()
+        stale = repository.fail_stale()
         if stale:
-            typer.echo(f"MYSQL_REQUEUED_STALE: {stale}")
-        poller = ExternalPromptPoller(repository, compile_job)
+            typer.echo(f"MYSQL_FAILED_STALE: {stale}")
+        poller = ExternalPromptPoller(repository, compile_job, retries=1)
         while True:
             result = poller.run_once(batch_size)
             if result.claimed:

@@ -60,12 +60,13 @@ class _Connection:
     def commit(self): self.commits += 1
 
 
-def test_stale_processing_is_reclaimed_after_five_minutes() -> None:
+def test_stale_processing_is_failed_after_five_minutes() -> None:
     from vdg.adapters.mysql import MySqlPromptRepository
 
     connection = _Connection()
-    MySqlPromptRepository(connection).requeue_stale()
+    MySqlPromptRepository(connection).fail_stale()
     assert "INTERVAL 5 MINUTE" in connection.sql
+    assert "external_text_prompt_status = 'ERROR'" in connection.sql
     assert connection.commits == 1
 
 
@@ -81,7 +82,7 @@ def test_poller_claims_and_writes_complete_prompt() -> None:
     assert not repository.error_calls
 
 
-def test_poller_retries_then_writes_safe_error() -> None:
+def test_poller_writes_safe_error_without_repeating_generation() -> None:
     repository = _Repository([_job()])
     attempts = 0
 
@@ -90,8 +91,8 @@ def test_poller_retries_then_writes_safe_error() -> None:
         attempts += 1
         raise RuntimeError("password=should-never-be-written")
 
-    result = ExternalPromptPoller(repository, broken, retries=3, sleep=lambda _: None).run_once(10)
-    assert attempts == 3
+    result = ExternalPromptPoller(repository, broken, sleep=lambda _: None).run_once(10)
+    assert attempts == 1
     assert result.errors == 1
     assert repository.error_calls == [(42, "VDG_RUNTIMEERROR")]
 

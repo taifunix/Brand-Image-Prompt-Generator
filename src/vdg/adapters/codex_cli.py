@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -14,10 +15,11 @@ class CodexCliError(RuntimeError):
 class CodexCliAdapter:
     """Minimal, provider-independent boundary over `codex exec`."""
 
-    def __init__(self, work_dir: Path, executable: str = "codex", timeout_seconds: int = 180):
+    def __init__(self, work_dir: Path, executable: str = "codex", timeout_seconds: int = 180, deadline: float | None = None):
         self.work_dir = work_dir
         self.executable = executable
         self.timeout_seconds = timeout_seconds
+        self.deadline = deadline
 
     def generate(self, schema: dict[str, Any], prompt: str) -> dict[str, Any]:
         self.work_dir.mkdir(parents=True, exist_ok=True)
@@ -31,7 +33,16 @@ class CodexCliAdapter:
             output_path = temp / "response.json"
             schema_path.write_text(json.dumps(schema), encoding="utf-8")
             command = [self.executable, "exec", "--ephemeral", "--skip-git-repo-check", "--cd", str(temp), "--output-schema", str(schema_path), "--output-last-message", str(output_path), prompt]
-            result = subprocess.run(command, cwd=temp, text=True, capture_output=True, timeout=self.timeout_seconds, check=False)
+            timeout = self.timeout_seconds
+            if self.deadline is not None:
+                remaining = self.deadline - time.monotonic()
+                if remaining <= 0:
+                    raise CodexCliError("generation deadline exceeded")
+                timeout = min(timeout, remaining)
+            try:
+                result = subprocess.run(command, cwd=temp, text=True, capture_output=True, timeout=timeout, check=False)
+            except subprocess.TimeoutExpired as error:
+                raise CodexCliError("generation deadline exceeded") from error
             if result.returncode != 0:
                 raise CodexCliError(f"Codex CLI failed ({result.returncode}): {result.stderr.strip()}")
             try:

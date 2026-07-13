@@ -91,9 +91,9 @@ The worker maps `globalbd_id` to the isolated local VDG brand profile. For an
 organic post, `visual_integration_mode` and `visual_project_id` are both
 `NULL`. Sponsored rows require both fields. It writes a plain English renderer
 prompt to `external_text_prompt`; detailed Decision Cards and traces remain
-local under `runs/`. Provider failures receive three immediate local attempts
-(1-second then 2-second delay); a job abandoned in `PROCESSING` is requeued
-after 5 minutes.
+local under `runs/`. One job has a five-minute budget across all Codex stages.
+VDG makes no automatic repeat generation: a failed or timed-out job is written
+as `ERROR`. A `PROCESSING` job older than five minutes is also marked `ERROR`.
 
 See [docs/architecture.md](docs/architecture.md),
 [docs/profile-pack-guide.md](docs/profile-pack-guide.md),

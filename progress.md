@@ -49,8 +49,8 @@ pending live database migration and one-shot integration verification.
   without edge cropping; `WAIST_UP_SAFE` is the only allowed crop.
 - Every Codex CLI stage is ephemeral and receives its own disposable working
   directory; no previous post or CLI session is resumed across pipeline runs.
-- MySQL worker retries a job immediately three times, then writes `ERROR`; a
-  crashed `PROCESSING` claim is reclaimed after 5 minutes.
+- MySQL worker has one five-minute end-to-end generation budget with no
+  automatic repeat; timeout or failure writes `ERROR` immediately.
 - JSON Schema validation for project briefs/indexes and 34 automated tests.
 
 ## Deferred to TwitterStudio integration
@@ -85,5 +85,5 @@ from the VDG runtime and must not be committed with the real source images:
 Run the verification command in README; use a fresh `--basetemp` directory in
 this restricted Windows environment.
 
-Latest verification: `python -m pytest --basetemp .pytest-tmp-stale-five-minutes -p
-no:cacheprovider -q` — **39 passed** (2026-07-13).
+Latest verification: `python -m pytest --basetemp .pytest-tmp-five-minute-budget-final -p
+no:cacheprovider -q` — **40 passed** (2026-07-14).
