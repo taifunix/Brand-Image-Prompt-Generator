@@ -10,7 +10,9 @@ pending live database migration and one-shot integration verification.
 - VDG is a subsystem of TwitterStudio, not an independent publishing product.
 - MVP uses `input/post.txt` and `output/decision-card.md` as the only external
   file contract.
-- `global_brand_id` is a required CLI argument; `project_id` is optional.
+- `global_brand_id` is the canonical TwitterStudio database identifier and a
+  required CLI argument; `project_id` is optional. Navigator is `1502` and
+  Explorer is reserved as `2`.
 - Every brand has fully isolated canonical assets, registries, packs, history,
   and ChatGPT Project instructions.
 - Codex CLI is the initial LLM adapter for analysis, concepts, and independent
@@ -82,18 +84,13 @@ from the VDG runtime and must not be committed with the real source images:
 
 ## MySQL worker operations roadmap
 
-1. **Pending administrator action.** The `TwitterStudio VDG MySQL Worker` task
-   exists but currently has no arguments and exits with code 2. In Task
-   Scheduler GUI, replace its action with `powershell.exe` and arguments
-   `-NoProfile -ExecutionPolicy Bypass -File
-   "C:\Users\Vibecoder\!MyProjects\TwitterImage\scripts\run-mysql-worker.ps1"`.
-   The launcher sets the project working directory and runs
-   `nvc.exe mysql-worker --poll-seconds 15 --batch-size 10`.
-2. Configure Task Scheduler to refuse a second concurrent instance and restart
-   after failure.
-3. After the persistent task is confirmed running, stop the temporary worker
-   process started for initial integration (`PID 12628` at the time of this
-   entry) to prevent duplicate polling.
+1. The `TwitterStudio VDG MySQL Worker` task runs
+   `nvc.exe mysql-worker --poll-seconds 15 --batch-size 10` from the repository
+   root. Configure Task Scheduler to refuse a second concurrent instance and
+   restart after failure.
+2. A failed `ERROR` job is deliberately never retried by the worker. Correct
+   its cause first, then intentionally create or requeue a fresh `PENDING`
+   request when a new Codex generation is authorised.
 
 ## Verification
 

@@ -87,8 +87,11 @@ Run continuously after the one-shot check succeeds:
 .\.venv\Scripts\nvc.exe mysql-worker --poll-seconds 15 --batch-size 10
 ```
 
-The worker maps `globalbd_id` to the isolated local VDG brand profile. For an
-organic post, `visual_integration_mode` and `visual_project_id` are both
+The worker maps `globalbd_id` directly to the isolated local VDG brand profile:
+the profile directory and its `global_brand_id` must use the canonical database
+identifier (for example, Navigator is `1502`; Explorer is reserved as `2`).
+`display_name` remains the human-readable brand name. For an organic post,
+`visual_integration_mode` and `visual_project_id` are both
 `NULL`. Sponsored rows require both fields. It writes a plain English renderer
 prompt to `external_text_prompt`; detailed Decision Cards and traces remain
 local under `runs/`. One job has a five-minute budget across all Codex stages.
