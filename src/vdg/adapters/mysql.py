@@ -6,6 +6,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+PROCESSING_TIMEOUT_SECONDS = 420
+PROCESSING_TIMEOUT_MINUTES = PROCESSING_TIMEOUT_SECONDS // 60
+
 
 class MySqlAdapterError(RuntimeError):
     """Safe MySQL configuration or contract error; never include credentials."""
@@ -118,10 +121,10 @@ WHERE id = %s AND external_text_prompt_status = 'PROCESSING'""", (safe, final_po
 
     def fail_stale(self) -> int:
         with self.connection.cursor() as cursor:
-            cursor.execute("""UPDATE twitter_posting_studio.content_final_posts
-SET external_text_prompt_status = 'ERROR', external_text_prompt_error = 'VDG timeout after 5 minutes', updated_at = CURRENT_TIMESTAMP
+            cursor.execute(f"""UPDATE twitter_posting_studio.content_final_posts
+SET external_text_prompt_status = 'ERROR', external_text_prompt_error = 'VDG timeout after {PROCESSING_TIMEOUT_MINUTES} minutes', updated_at = CURRENT_TIMESTAMP
 WHERE external_text_prompt_status = 'PROCESSING'
-  AND updated_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 5 MINUTE)""")
+  AND updated_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL {PROCESSING_TIMEOUT_MINUTES} MINUTE)""")
             changed = cursor.rowcount
         self.connection.commit()
         return int(changed)
@@ -191,7 +194,7 @@ class ExternalPromptPoller:
     @staticmethod
     def _safe_error(error: Exception) -> str:
         if "deadline exceeded" in str(error).lower():
-            return "VDG_TIMEOUT_5_MINUTES"
+            return f"VDG_TIMEOUT_{PROCESSING_TIMEOUT_MINUTES}_MINUTES"
         if isinstance(error, MySqlAdapterError):
             return str(error)
         name = type(error).__name__.upper()

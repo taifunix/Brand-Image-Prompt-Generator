@@ -94,7 +94,7 @@ identifier (for example, Navigator is `1502`; Explorer is reserved as `2`).
 `visual_integration_mode` and `visual_project_id` are both
 `NULL`. Sponsored rows require both fields. It writes a plain English renderer
 prompt to `external_text_prompt`; detailed Decision Cards and traces remain
-local under `runs/`. One job has a five-minute budget across all Codex stages.
+local under `runs/`. One job has a seven-minute budget across all Codex stages.
 VDG makes no automatic repeat generation: a failed or timed-out job is written
 as `ERROR`. A `PROCESSING` job older than five minutes is also marked `ERROR`.
 

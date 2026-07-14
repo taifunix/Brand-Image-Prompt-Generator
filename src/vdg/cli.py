@@ -10,7 +10,7 @@ import typer
 
 from vdg.adapters.codex_cli import CodexCliAdapter, CodexCliError
 from vdg.adapters.llm import CodexWorkflowLlm, FixtureLlm
-from vdg.adapters.mysql import ExternalPromptJob, ExternalPromptPoller, MySqlAdapterError, MySqlConfig, MySqlPromptRepository
+from vdg.adapters.mysql import ExternalPromptJob, ExternalPromptPoller, MySqlAdapterError, MySqlConfig, MySqlPromptRepository, PROCESSING_TIMEOUT_SECONDS
 from vdg.core.edit import EditConstraintError, compile_edit_packet
 from vdg.core.series import load_series_state, update_series_state, write_series_state
 from vdg.handoff.card import extract_render_prompt, write_card
@@ -71,7 +71,7 @@ def mysql_worker(
         raise typer.BadParameter(str(error)) from error
 
     def compile_job(job: ExternalPromptJob) -> str:
-        deadline = time.monotonic() + 300
+        deadline = time.monotonic() + PROCESSING_TIMEOUT_SECONDS
         profile = load_profile(profiles_root, job.globalbd_id)
         result = compile_post(
             profile,

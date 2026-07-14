@@ -84,12 +84,13 @@ class _Connection:
     def commit(self): self.commits += 1
 
 
-def test_stale_processing_is_failed_after_five_minutes() -> None:
-    from vdg.adapters.mysql import MySqlPromptRepository
+def test_stale_processing_is_failed_after_seven_minutes() -> None:
+    from vdg.adapters.mysql import MySqlPromptRepository, PROCESSING_TIMEOUT_SECONDS
 
     connection = _Connection()
     MySqlPromptRepository(connection).fail_stale()
-    assert "INTERVAL 5 MINUTE" in connection.sql
+    assert PROCESSING_TIMEOUT_SECONDS == 420
+    assert "INTERVAL 7 MINUTE" in connection.sql
     assert "external_text_prompt_status = 'ERROR'" in connection.sql
     assert connection.commits == 1
 

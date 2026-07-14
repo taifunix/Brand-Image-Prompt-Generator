@@ -51,7 +51,7 @@ pending live database migration and one-shot integration verification.
   without edge cropping; `WAIST_UP_SAFE` is the only allowed crop.
 - Every Codex CLI stage is ephemeral and receives its own disposable working
   directory; no previous post or CLI session is resumed across pipeline runs.
-- MySQL worker has one five-minute end-to-end generation budget with no
+- MySQL worker has one seven-minute end-to-end generation budget with no
   automatic repeat; timeout or failure writes `ERROR` immediately. Its MySQL
   connection uses autocommit so every poll sees newly queued `PENDING` rows.
 - JSON Schema validation for project briefs/indexes and 34 automated tests.
