@@ -73,7 +73,7 @@ class MySqlPromptRepository:
         except ImportError as error:
             raise MySqlAdapterError("PyMySQL is not installed") from error
         try:
-            connection = pymysql.connect(host=config.host, port=config.port, user=config.user, password=config.password, database=config.database, charset="utf8mb4", cursorclass=DictCursor, autocommit=False, connect_timeout=10, read_timeout=30, write_timeout=30)
+            connection = pymysql.connect(host=config.host, port=config.port, user=config.user, password=config.password, database=config.database, charset="utf8mb4", cursorclass=DictCursor, autocommit=True, connect_timeout=10, read_timeout=30, write_timeout=30)
         except Exception as error:
             raise MySqlAdapterError("Unable to connect to MySQL") from error
         return cls(connection)

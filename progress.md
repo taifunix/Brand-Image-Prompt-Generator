@@ -52,7 +52,8 @@ pending live database migration and one-shot integration verification.
 - Every Codex CLI stage is ephemeral and receives its own disposable working
   directory; no previous post or CLI session is resumed across pipeline runs.
 - MySQL worker has one five-minute end-to-end generation budget with no
-  automatic repeat; timeout or failure writes `ERROR` immediately.
+  automatic repeat; timeout or failure writes `ERROR` immediately. Its MySQL
+  connection uses autocommit so every poll sees newly queued `PENDING` rows.
 - JSON Schema validation for project briefs/indexes and 34 automated tests.
 
 ## Deferred to TwitterStudio integration
@@ -97,5 +98,5 @@ from the VDG runtime and must not be committed with the real source images:
 Run the verification command in README; use a fresh `--basetemp` directory in
 this restricted Windows environment.
 
-Latest verification: `python -m pytest --basetemp .pytest-tmp-five-minute-budget-final -p
-no:cacheprovider -q` — **40 passed** (2026-07-14).
+Latest verification: `python -m pytest --basetemp .pytest-tmp-mysql-autocommit-final -p
+no:cacheprovider -q` — **41 passed** (2026-07-14).

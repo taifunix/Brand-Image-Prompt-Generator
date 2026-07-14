@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -18,6 +20,28 @@ def test_mysql_config_reads_local_env_without_exposing_secret(tmp_path: Path, mo
     assert config.user == "worker"
     assert config.database == "twitter_posting_studio"
     assert "not-for-output" not in repr(config)
+
+
+def test_mysql_connection_uses_autocommit_to_see_new_pending_jobs(monkeypatch: pytest.MonkeyPatch) -> None:
+    from vdg.adapters.mysql import MySqlPromptRepository
+
+    captured: dict[str, object] = {}
+
+    def connect(**kwargs):
+        captured.update(kwargs)
+        return _Connection()
+
+    pymysql = types.ModuleType("pymysql")
+    pymysql.connect = connect  # type: ignore[attr-defined]
+    cursors = types.ModuleType("pymysql.cursors")
+    cursors.DictCursor = object  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "pymysql", pymysql)
+    monkeypatch.setitem(sys.modules, "pymysql.cursors", cursors)
+
+    repository = MySqlPromptRepository.connect(MySqlConfig("db.local", "worker", "secret"))
+
+    assert repository.connection is not None
+    assert captured["autocommit"] is True
 
 
 class _Repository:
