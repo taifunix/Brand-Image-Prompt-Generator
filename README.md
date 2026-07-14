@@ -5,6 +5,15 @@ publication-ready post into a validated English **Decision Card**: an exact
 manual prompt and upload manifest for the appropriate ChatGPT Images Project.
 It does not generate or publish images itself.
 
+## Concept diversity
+
+Concept Director uses Verbalized Sampling at the candidate stage: it models a
+distribution of plausible visual concept families and selects exactly three
+different families before deterministic gates and scoring. A railway switch,
+tracks, route fork, or manual lever is prohibited unless the post was
+classified with the `ROUTE` visual grammar; it is never a default explanation
+metaphor.
+
 ## Local launch
 
 Requires Python 3.12+ and an authenticated `codex` CLI for production runs.

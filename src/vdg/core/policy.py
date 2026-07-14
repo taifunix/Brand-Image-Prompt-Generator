@@ -5,6 +5,7 @@ from typing import Any
 
 
 WEIGHTS = {"post_thesis_accuracy": 30, "graphical_not_textual": 20, "immediate_readability": 15, "single_semantic_cluster": 10, "meaningful_navigator_role": 8, "functional_helper_match": 5, "subordinate_background": 5, "brand_identity": 5, "novelty": 2}
+_ROUTE_SWITCH_MARKERS = ("railway switch", "rail switch", "track switch", "manual switch", "lever", "railway", "rail tracks")
 
 
 @dataclass(frozen=True)
@@ -68,3 +69,22 @@ def select_winner(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
             item.get("candidate_id", "Z"),
         )
     return sorted(eligible, key=tie_break_key)[0]
+
+
+def validate_candidate_set(candidates: list[dict[str, Any]], visual_grammar: str) -> tuple[str, ...]:
+    """Reject a collapsed candidate set before hard-gate scoring.
+
+    Route-switch imagery is a literal grammar-specific device, not a default
+    explanation metaphor. It is therefore blocked unless semantic analysis
+    explicitly selected ROUTE.
+    """
+    failures: list[str] = []
+    families = [str(candidate.get("concept_family", "")).strip().upper() for candidate in candidates]
+    if len(families) != len(set(families)) or any(not family for family in families):
+        failures.append("CANDIDATE_SET_DUPLICATE_CONCEPT_FAMILY")
+    if visual_grammar != "ROUTE":
+        for candidate in candidates:
+            text = " ".join(str(candidate.get(field, "")) for field in ("central_metaphor", "primary_action", "support_cluster", "focal_point", "semantic_subject")).lower()
+            if any(marker in text for marker in _ROUTE_SWITCH_MARKERS):
+                failures.append(f"CANDIDATE_{candidate.get('candidate_id', 'UNKNOWN')}_UNJUSTIFIED_ROUTE_SWITCH_CLICHE")
+    return tuple(failures)

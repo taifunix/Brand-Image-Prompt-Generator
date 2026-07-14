@@ -7,7 +7,7 @@ from typing import Any
 from vdg.adapters.files import write_trace
 from vdg.core.assets import AssetResolutionError, resolve_asset_manifest
 from vdg.core.card_qa import validate_card
-from vdg.core.policy import evaluate_hard_gates, normalize_score_scale, score_candidate, select_winner
+from vdg.core.policy import evaluate_hard_gates, normalize_score_scale, score_candidate, select_winner, validate_candidate_set
 from vdg.core.router import RequestClass, RequestRoute, route_request
 from vdg.core.series import candidate_repeats_series, load_series_state
 from vdg.handoff.card import compile_card
@@ -62,6 +62,10 @@ def compile_post(
     candidates = llm.candidates({**analysis, "approved_asset_ids": approved_asset_ids})
     if len(candidates) != 3:
         raise CompilationError("LLM must return exactly three candidates")
+    candidate_set_failures = validate_candidate_set(candidates, str(analysis.get("visual_grammar", "")))
+    if candidate_set_failures:
+        write_trace(runs_root, {"status": "NO_VALID_CONCEPT", "route": {"request_class": route.request_class, "integration_mode": route.integration_mode, "project_id": effective_project}, "analysis": analysis, "candidates": candidates, "diagnostics": {"candidate_set_failures": candidate_set_failures}})
+        raise CompilationError("NO_VALID_CONCEPT: " + ", ".join(candidate_set_failures))
     for candidate in candidates:
         candidate["scores"] = normalize_score_scale(candidate)
     if series_state is not None:

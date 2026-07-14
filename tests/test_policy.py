@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from vdg.core.policy import evaluate_hard_gates, normalize_score_scale, select_winner
+from vdg.core.policy import evaluate_hard_gates, normalize_score_scale, select_winner, validate_candidate_set
 
 
 def _candidate(candidate_id: str = "C1") -> dict[str, object]:
@@ -42,3 +42,24 @@ def test_five_point_llm_ratings_are_normalized_to_official_weights() -> None:
     normalized = normalize_score_scale(candidate)
     assert normalized["post_thesis_accuracy"] == 30
     assert normalized["graphical_not_textual"] == 20
+
+
+def test_candidate_set_rejects_repeated_concept_families() -> None:
+    candidates = [_candidate("A"), _candidate("B"), _candidate("C")]
+    for candidate in candidates:
+        candidate["concept_family"] = "ROUTE_SWITCH"
+
+    failures = validate_candidate_set(candidates, "OBJECT_METAPHOR")
+
+    assert "CANDIDATE_SET_DUPLICATE_CONCEPT_FAMILY" in failures
+
+
+def test_candidate_set_rejects_route_switch_cliche_without_route_grammar() -> None:
+    candidates = [_candidate("A"), _candidate("B"), _candidate("C")]
+    for index, candidate in enumerate(candidates):
+        candidate["concept_family"] = ["OBJECT_REVEAL", "FILTER", "BALANCE"][index]
+    candidates[0]["central_metaphor"] = "Navigator pulls a manual railway switch"
+
+    failures = validate_candidate_set(candidates, "OBJECT_METAPHOR")
+
+    assert "CANDIDATE_A_UNJUSTIFIED_ROUTE_SWITCH_CLICHE" in failures
