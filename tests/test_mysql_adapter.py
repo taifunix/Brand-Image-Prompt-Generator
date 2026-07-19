@@ -49,6 +49,7 @@ class _Repository:
         self.jobs = jobs
         self.ready_calls: list[tuple[int, str]] = []
         self.error_calls: list[tuple[int, str]] = []
+        self.heartbeats: list[int] = []
 
     def pending(self, _: int) -> list[ExternalPromptJob]:
         return self.jobs
@@ -65,6 +66,10 @@ class _Repository:
 
     def error(self, final_post_id: int, message: str) -> bool:
         self.error_calls.append((final_post_id, message))
+        return True
+
+    def touch_processing(self, final_post_id: int) -> bool:
+        self.heartbeats.append(final_post_id)
         return True
 
 
@@ -84,13 +89,13 @@ class _Connection:
     def commit(self): self.commits += 1
 
 
-def test_stale_processing_is_failed_after_seven_minutes() -> None:
+def test_stale_processing_is_failed_after_fifteen_minutes() -> None:
     from vdg.adapters.mysql import MySqlPromptRepository, PROCESSING_TIMEOUT_SECONDS
 
     connection = _Connection()
     MySqlPromptRepository(connection).fail_stale()
-    assert PROCESSING_TIMEOUT_SECONDS == 420
-    assert "INTERVAL 7 MINUTE" in connection.sql
+    assert PROCESSING_TIMEOUT_SECONDS == 900
+    assert "INTERVAL 15 MINUTE" in connection.sql
     assert "external_text_prompt_status = 'ERROR'" in connection.sql
     assert connection.commits == 1
 
@@ -107,7 +112,7 @@ def test_poller_claims_and_writes_complete_prompt() -> None:
     assert not repository.error_calls
 
 
-def test_poller_writes_safe_error_without_repeating_generation() -> None:
+def test_poller_retries_failed_generation_twice_before_writing_safe_error() -> None:
     repository = _Repository([_job()])
     attempts = 0
 
@@ -117,7 +122,8 @@ def test_poller_writes_safe_error_without_repeating_generation() -> None:
         raise RuntimeError("password=should-never-be-written")
 
     result = ExternalPromptPoller(repository, broken, sleep=lambda _: None).run_once(10)
-    assert attempts == 1
+    assert attempts == 3
+    assert repository.heartbeats == [42, 42, 42]
     assert result.errors == 1
     assert repository.error_calls == [(42, "VDG_RUNTIMEERROR")]
 

@@ -103,9 +103,11 @@ identifier (for example, Navigator is `1502`; Explorer is reserved as `2`).
 `visual_integration_mode` and `visual_project_id` are both
 `NULL`. Sponsored rows require both fields. It writes a plain English renderer
 prompt to `external_text_prompt`; detailed Decision Cards and traces remain
-local under `runs/`. One job has a seven-minute budget across all Codex stages.
-VDG makes no automatic repeat generation: a failed or timed-out job is written
-as `ERROR`. A `PROCESSING` job older than five minutes is also marked `ERROR`.
+local under `runs/`. Each generation attempt has a fifteen-minute budget across
+all Codex stages. VDG makes at most three attempts per explicitly requested job:
+the initial attempt plus two retries. After all attempts fail or time out, the
+job is written as `ERROR`. A live retry refreshes its `PROCESSING` heartbeat;
+a `PROCESSING` job older than fifteen minutes is marked `ERROR`.
 
 See [docs/architecture.md](docs/architecture.md),
 [docs/profile-pack-guide.md](docs/profile-pack-guide.md),

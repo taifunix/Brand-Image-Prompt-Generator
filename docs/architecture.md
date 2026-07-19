@@ -30,10 +30,11 @@ the Zenno queue.
 
 The job row's `globalbd_id` selects the local profile. `visual_integration_mode`
 and `visual_project_id` are both NULL for organic jobs; sponsored jobs must
-provide both. The worker has one seven-minute budget across the complete Codex
-pipeline and makes no automatic repeat generation. It emits only a short safe
-error on any failure or timeout, and marks stale `PROCESSING` rows older than
-five minutes as `ERROR` at startup.
+provide both. Each worker attempt has a fifteen-minute budget across the
+complete Codex pipeline. A job makes at most three attempts (the first plus two
+retries) before the worker writes `ERROR`; each retry refreshes the processing
+heartbeat. It emits only a short safe error on a final failure or timeout, and
+marks stale `PROCESSING` rows older than fifteen minutes as `ERROR` at startup.
 
 ## Layers
 

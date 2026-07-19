@@ -51,9 +51,10 @@ pending live database migration and one-shot integration verification.
   without edge cropping; `WAIST_UP_SAFE` is the only allowed crop.
 - Every Codex CLI stage is ephemeral and receives its own disposable working
   directory; no previous post or CLI session is resumed across pipeline runs.
-- MySQL worker has one seven-minute end-to-end generation budget with no
-  automatic repeat; timeout or failure writes `ERROR` immediately. Its MySQL
-  connection uses autocommit so every poll sees newly queued `PENDING` rows.
+- MySQL worker has a fifteen-minute budget per generation attempt and makes at
+  most three attempts (initial plus two retries) before writing `ERROR`. A
+  retry refreshes the `PROCESSING` heartbeat. Its MySQL connection uses
+  autocommit so every poll sees newly queued `PENDING` rows.
 - Concept Director uses Verbalized Sampling inside its existing candidate call:
   candidates must declare distinct concept families, and route-switch imagery
   is rejected unless semantic analysis selected the ROUTE grammar.
@@ -101,5 +102,5 @@ from the VDG runtime and must not be committed with the real source images:
 Run the verification command in README; use a fresh `--basetemp` directory in
 this restricted Windows environment.
 
-Latest verification: `python -m pytest --basetemp .pytest-tmp-verbalized-sampling-final -p
+Latest verification: `python -m pytest --basetemp .pytest-tmp-fifteen-minute-final -p
 no:cacheprovider -q` — **43 passed** (2026-07-14).

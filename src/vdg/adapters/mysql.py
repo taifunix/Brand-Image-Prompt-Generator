@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-PROCESSING_TIMEOUT_SECONDS = 420
+PROCESSING_TIMEOUT_SECONDS = 900
 PROCESSING_TIMEOUT_MINUTES = PROCESSING_TIMEOUT_SECONDS // 60
 
 
@@ -107,6 +107,11 @@ WHERE id = %s AND external_text_prompt_status = 'PROCESSING'""", (final_post_id,
             row = cursor.fetchone()
         return self._job(row) if row else None
 
+    def touch_processing(self, final_post_id: int) -> bool:
+        return self._update("""UPDATE twitter_posting_studio.content_final_posts
+SET updated_at = CURRENT_TIMESTAMP
+WHERE id = %s AND external_text_prompt_status = 'PROCESSING'""", (final_post_id,))
+
     def ready(self, final_post_id: int, prompt: str) -> bool:
         return self._update("""UPDATE twitter_posting_studio.content_final_posts
 SET external_text_prompt = %s, external_text_prompt_status = 'READY', external_text_prompt_ready_at = CURRENT_TIMESTAMP,
@@ -157,7 +162,7 @@ class PollResult:
 
 
 class ExternalPromptPoller:
-    def __init__(self, repository: MySqlPromptRepository, compiler: Callable[[ExternalPromptJob], str], retries: int = 1, sleep: Callable[[float], None] = time.sleep):
+    def __init__(self, repository: MySqlPromptRepository, compiler: Callable[[ExternalPromptJob], str], retries: int = 3, sleep: Callable[[float], None] = time.sleep):
         self.repository, self.compiler, self.retries, self.sleep = repository, compiler, retries, sleep
 
     def run_once(self, batch_size: int) -> PollResult:
@@ -184,6 +189,7 @@ class ExternalPromptPoller:
         last_error: Exception | None = None
         for attempt in range(self.retries):
             try:
+                self.repository.touch_processing(job.final_post_id)
                 return self.compiler(job)
             except Exception as error:  # Retry policy deliberately hides provider payloads.
                 last_error = error

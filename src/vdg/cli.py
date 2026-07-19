@@ -89,7 +89,7 @@ def mysql_worker(
         stale = repository.fail_stale()
         if stale:
             typer.echo(f"MYSQL_FAILED_STALE: {stale}")
-        poller = ExternalPromptPoller(repository, compile_job, retries=1)
+        poller = ExternalPromptPoller(repository, compile_job, retries=3)
         while True:
             result = poller.run_once(batch_size)
             if result.claimed:
