@@ -81,6 +81,8 @@ class _Cursor:
     def __enter__(self): return self
     def __exit__(self, *_): return None
     def execute(self, sql, parameters=None): self.connection.sql = sql
+    def fetchall(self): return []
+    def fetchone(self): return None
 
 
 class _Connection:
@@ -133,3 +135,51 @@ def test_mysql_config_requires_all_credentials(tmp_path: Path, monkeypatch: pyte
         monkeypatch.delenv(key, raising=False)
     with pytest.raises(MySqlAdapterError, match="MY_SQL_IP"):
         MySqlConfig.from_environment(tmp_path / "missing.env")
+
+
+def test_manual_repository_queries_only_the_isolated_manual_queue() -> None:
+    from vdg.adapters.mysql import ManualVisualPromptRepository
+
+    connection = _Connection()
+    repository = ManualVisualPromptRepository(connection)
+    repository.pending(1)
+
+    assert "manual_visual_prompt_requests" in connection.sql
+    assert "content_final_posts" not in connection.sql
+
+
+def test_manual_repository_requires_claim_token_when_marking_ready() -> None:
+    from vdg.adapters.mysql import ManualVisualPromptRepository
+
+    connection = _Connection()
+    repository = ManualVisualPromptRepository(connection)
+    repository.ready(12, "claim-uuid", "Ready prompt")
+
+    assert "request_status = 'PROCESSING'" in connection.sql
+    assert "claim_token = %s" in connection.sql
+
+
+def test_manual_poller_claims_one_manual_job_and_writes_ready_prompt() -> None:
+    from vdg.adapters.mysql import ManualVisualPromptJob, ManualVisualPromptPoller
+
+    class Repository:
+        def __init__(self) -> None:
+            self.job = ManualVisualPromptJob(9, "Manual post", "1502", "ORGANIC", None)
+            self.ready_call: tuple[int, str, str] | None = None
+
+        def pending(self, _: int): return [self.job]
+        def claim(self, *_): return True
+        def claimed_job(self, *_): return self.job
+        def touch_processing(self, *_): return True
+        def ready(self, request_id, token, prompt):
+            self.ready_call = (request_id, token, prompt)
+            return True
+        def error(self, *_): return True
+
+    repository = Repository()
+    result = ManualVisualPromptPoller(repository, lambda job: f"Prompt {job.request_id}").run_once(1)
+
+    assert result.ready == 1
+    assert repository.ready_call is not None
+    assert repository.ready_call[0] == 9
+    assert repository.ready_call[2] == "Prompt 9"

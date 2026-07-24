@@ -88,6 +88,14 @@ def test_compile_reports_provider_unavailability_without_traceback(tmp_path, mon
     assert "PROVIDER_UNAVAILABLE" in result.output
 
 
+def test_manual_prompt_worker_is_exposed_as_a_separate_cli_command():
+    result = CliRunner().invoke(app, ["manual-prompt-worker", "--help"])
+
+    assert result.exit_code == 0, result.output
+    assert "manual" in result.output.lower()
+    assert "--once" in result.output
+
+
 def test_no_valid_concept_writes_diagnostic_trace(tmp_path, monkeypatch):
     profiles = tmp_path / "profiles" / "NAVIGATOR"
     profiles.mkdir(parents=True)

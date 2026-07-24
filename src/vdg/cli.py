@@ -10,7 +10,7 @@ import typer
 
 from vdg.adapters.codex_cli import CodexCliAdapter, CodexCliError
 from vdg.adapters.llm import CodexWorkflowLlm, FixtureLlm
-from vdg.adapters.mysql import ExternalPromptJob, ExternalPromptPoller, MySqlAdapterError, MySqlConfig, MySqlPromptRepository, PROCESSING_TIMEOUT_SECONDS
+from vdg.adapters.mysql import ExternalPromptJob, ExternalPromptPoller, ManualVisualPromptJob, ManualVisualPromptPoller, ManualVisualPromptRepository, MySqlAdapterError, MySqlConfig, MySqlPromptRepository, PROCESSING_TIMEOUT_SECONDS
 from vdg.core.edit import EditConstraintError, compile_edit_packet
 from vdg.core.series import load_series_state, update_series_state, write_series_state
 from vdg.handoff.card import extract_render_prompt, write_card
@@ -94,6 +94,52 @@ def mysql_worker(
             result = poller.run_once(batch_size)
             if result.claimed:
                 typer.echo(f"MYSQL_BATCH: claimed={result.claimed} ready={result.ready} errors={result.errors}")
+            if once:
+                return
+            time.sleep(poll_seconds)
+    finally:
+        repository.close()
+
+
+@app.command("manual-prompt-worker")
+def manual_prompt_worker(
+    profiles_root: Path = typer.Option(Path("profiles"), "--profiles-root"),
+    runs_root: Path = typer.Option(Path("runs"), "--runs-root"),
+    env_file: Path = typer.Option(Path(".env"), "--env-file"),
+    batch_size: int = typer.Option(10, "--batch-size", min=1, max=100),
+    poll_seconds: int = typer.Option(15, "--poll-seconds", min=1, max=3600),
+    once: bool = typer.Option(False, "--once"),
+) -> None:
+    """Claim only manual Telegram visual-prompt jobs and write renderer prompts."""
+    try:
+        repository = ManualVisualPromptRepository.connect(MySqlConfig.from_environment(env_file))
+    except MySqlAdapterError as error:
+        raise typer.BadParameter(str(error)) from error
+
+    def compile_job(job: ManualVisualPromptJob) -> str:
+        deadline = time.monotonic() + PROCESSING_TIMEOUT_SECONDS
+        profile = load_profile(profiles_root, job.globalbd_id)
+        result = compile_post(
+            profile,
+            job.post_text,
+            _llm(runs_root / ".codex-tmp", deadline=deadline),
+            runs_root,
+            integration_mode=job.visual_integration_mode,
+            visual_project_id=job.visual_project_id,
+        )
+        if time.monotonic() > deadline:
+            raise CompilationError("generation deadline exceeded")
+        return extract_render_prompt(result.card)
+
+    try:
+        stale = repository.fail_stale()
+        if stale:
+            typer.echo(f"MANUAL_PROMPT_FAILED_STALE: {stale}")
+        poller = ManualVisualPromptPoller(repository, compile_job, retries=3)
+        while True:
+            result = poller.run_once(batch_size)
+            if result.claimed:
+                typer.echo(f"MANUAL_PROMPT_BATCH: claimed={result.claimed} ready={result.ready} errors={result.errors}")
             if once:
                 return
             time.sleep(poll_seconds)
