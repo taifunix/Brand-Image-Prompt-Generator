@@ -68,6 +68,21 @@ Load feature-specific context only when it is relevant:
   user changes.
 - Validate profile YAML and all JSON outputs before advancing the pipeline.
 
+## Documentation maintenance
+
+Treat documentation as part of every retained behavior, contract, operational,
+or workflow change. Update the closest owning document under `docs/`, then
+update `README.md` when contour status changes and `progress.md` with the
+current handoff or unresolved operational risk. Do not add a changelog for
+routine inspection or failed experiments.
+
+When a VDG change affects a TwitterStudio-owned database contract, control bot,
+final-post path, n8n workflow, Scheduler operation, or publication boundary,
+also update the owning TwitterStudio feature document, its `README.md` and
+`progress.md` when required by `TwitterStudio/Agents.md`, and its backlog when
+an unresolved item changes. Conversely, do not document unrelated TwitterStudio
+work in this repository.
+
 ## Verification
 
 When implementation exists, run the smallest relevant test set first, then the
