@@ -7,6 +7,9 @@ receives a publication-ready post, compiles an approved visual decision, and
 returns a Decision Card for manual generation in ChatGPT Images. It deliberately
 separates semantic and visual decision-making from image rendering.
 
+Its parent-system feature contract is
+`C:\Users\Vibecoder\!MyProjects\TwitterStudio\docs\features\navigator-visual-decision-generator.md`.
+
 The formal product and architecture source is the unmodified Navigator Visual
 Compiler package under `Navigator_Visual_Compiler/`. When this
 document conflicts with formal source schemas, Source Authority, or the Conflict

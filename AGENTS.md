@@ -7,6 +7,12 @@ deterministic visual-decision subsystem for TwitterStudio. It turns an approved
 post into a validated English Decision Card for manual use in ChatGPT Images.
 VDG does not publish to Telegram or X.
 
+TwitterStudio is the parent system at
+`C:\Users\Vibecoder\!MyProjects\TwitterStudio`. When a task changes the
+cross-system contract, control bot, final-post path, n8n, or publication
+boundary, also read its `Agents.md`, `PRD.md`, `README.md`, `progress.md`, and
+the Navigator VDG feature document linked from its feature index.
+
 ## Context loading
 
 Read these root documents before working on the system:

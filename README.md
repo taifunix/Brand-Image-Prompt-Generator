@@ -5,6 +5,10 @@ publication-ready post into a validated English **Decision Card**: an exact
 manual prompt and upload manifest for the appropriate ChatGPT Images Project.
 It does not generate or publish images itself.
 
+For cross-system ownership, control-chat delivery, and MySQL boundaries, see
+the parent feature contract at
+`C:\Users\Vibecoder\!MyProjects\TwitterStudio\docs\features\navigator-visual-decision-generator.md`.
+
 ## Concept diversity
 
 Concept Director uses Verbalized Sampling at the candidate stage: it models a
