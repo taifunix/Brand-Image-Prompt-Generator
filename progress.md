@@ -95,7 +95,11 @@ from the VDG runtime and must not be committed with the real source images:
    `nvc.exe mysql-worker --poll-seconds 15 --batch-size 10` from the repository
    root. Configure Task Scheduler to refuse a second concurrent instance and
    restart after failure.
-2. A failed `ERROR` job is deliberately never retried by the worker. Correct
+2. The `TwitterStudio VDG Manual Prompt Worker` task runs
+   `nvc.exe manual-prompt-worker --poll-seconds 15 --batch-size 10` from the
+   same directory. The control bot must retain send permission in the final
+   post chat so it can deliver `READY` rows.
+3. A failed `ERROR` job is deliberately never retried by the worker. Correct
    its cause first, then intentionally create or requeue a fresh `PENDING`
    request when a new Codex generation is authorised.
 

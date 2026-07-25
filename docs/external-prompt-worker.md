@@ -100,3 +100,16 @@ Live MySQL integration has been verified with Navigator (`globalbd_id = 1502`):
 the worker has claimed `PENDING` rows and written `READY` renderer prompts.
 The remaining operational requirement is persistence across logout/reboot via
 the non-interactive Task Scheduler configuration above.
+
+## Separate manual prompt worker
+
+The control-chat `Generate Prompt` route is deliberately not part of this
+final-post worker. `nvc manual-prompt-worker` uses only
+`manual_visual_prompt_requests`; it writes a Decision Card's extracted prompt
+and never touches `content_final_posts`. The control bot, not n8n, delivers
+that completed prompt to the final-post chat. Its Scheduler task is
+`TwitterStudio VDG Manual Prompt Worker` with arguments
+`manual-prompt-worker --poll-seconds 15 --batch-size 10`.
+
+See [TwitterStudio integration](integrations/twitterstudio.md) for the
+non-overlap guarantee and the manual request state machine.

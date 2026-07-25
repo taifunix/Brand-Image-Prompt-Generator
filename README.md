@@ -58,7 +58,7 @@ For sponsored posts a valid local pack is mandatory:
    render-critical subset of those already uploaded files; do not re-upload
    them for every run.
 5. Paste the English prompt unchanged and generate manually.
-5. Judge the image as operator and record calibration feedback:
+6. Judge the image as operator and record calibration feedback:
 
 ```powershell
 .\.venv\Scripts\nvc.exe record-feedback --run runs\<run-id> --verdict IMAGE_ACCEPTED --note "ready"
@@ -81,10 +81,9 @@ this MVP.
 
 ## TwitterStudio MySQL worker
 
-After TwitterStudio applies the external-prompt migration, VDG can claim only
-`external_text_prompt_status = 'PENDING'` rows and write only the approved
-external-prompt fields. Copy `.env.example` to the ignored `.env`, set the
-dedicated MySQL worker credentials, then test one polling pass:
+VDG claims only `external_text_prompt_status = 'PENDING'` rows and writes only
+the approved external-prompt fields. Copy `.env.example` to the ignored `.env`,
+set the dedicated MySQL worker credentials, then test one polling pass:
 
 ```powershell
 .\.venv\Scripts\nvc.exe mysql-worker --once
@@ -114,3 +113,21 @@ See [docs/architecture.md](docs/architecture.md),
 [docs/provider-adapter-guide.md](docs/provider-adapter-guide.md),
 [docs/qa-and-repair-guide.md](docs/qa-and-repair-guide.md), and
 [docs/testing-guide.md](docs/testing-guide.md).
+
+## Manual control-chat worker
+
+`Create → Generate Prompt` in the TwitterStudio control bot writes an isolated
+manual request; it cannot create a post or publication event. Its separate
+worker compiles the prompt and the control bot sends the original post plus the
+prompt to the final-post chat:
+
+```powershell
+.\.venv\Scripts\nvc.exe manual-prompt-worker --once
+.\.venv\Scripts\nvc.exe manual-prompt-worker --poll-seconds 15 --batch-size 10
+```
+
+The persistent Task Scheduler task is `TwitterStudio VDG Manual Prompt Worker`.
+It uses the same executable and start directory as the external worker, with
+arguments `manual-prompt-worker --poll-seconds 15 --batch-size 10`. See
+[docs/integrations/twitterstudio.md](docs/integrations/twitterstudio.md) for
+the two isolated data contracts.

@@ -1,57 +1,50 @@
 # Architecture
 
-VDG runs as a local Python worker on the Windows Server that already hosts
-Codex CLI for TwitterStudio. In MVP it is invoked manually through its CLI. In
-production it will be invoked by a MySQL-backed job/source adapter.
+VDG runs locally on the Windows Server that hosts Codex CLI. Its decision core
+is provider-neutral and brand-scoped by `global_brand_id`; only the Codex CLI
+semantic stages are non-deterministic. Gates, scoring, freeze, asset limits,
+schema checks, and handoff compilation are deterministic code.
 
 ```text
-TwitterStudio final_post
-  -> VDG input adapter
-  -> profile-scoped decision pipeline
-  -> Decision Card sink
-  -> existing n8n workflow
-  -> Telegram operator
-  -> manual ChatGPT Images render
+file CLI ────────────────────────────────────────────────> Decision Card file
+content_final_posts ─> mysql-worker ─> external prompt ─> n8n final package
+control-chat request ─> manual-prompt-worker ─> prompt ─> control bot final chat
 ```
 
-The production data boundary is MySQL. VDG does not call n8n, Telegram, or X.
-n8n owns delivery and publication orchestration.
+VDG itself does not call Telegram, n8n, X, or ChatGPT Images. It produces the
+validated renderer decision; TwitterStudio owns transport and publication.
 
-## MySQL external-prompt worker
+## Production adapters
 
-`nvc mysql-worker` implements the TwitterStudio external-text-prompt contract.
-It polls a small batch of `PENDING` rows, atomically changes a row to
-`PROCESSING`, re-reads that specific row, runs the normal VDG pipeline, and
-writes one complete plain-English renderer prompt with `READY`. It only updates
-`external_text_prompt`, `external_text_prompt_status`,
-`external_text_prompt_ready_at`, `external_text_prompt_error`, and `updated_at`.
-It never changes `final_text`, main post status, publication state, replies, or
-the Zenno queue.
+`mysql-worker` owns only `content_final_posts.external_text_prompt_*`. It
+atomically claims `PENDING`, compiles a plain English prompt, and writes `READY`
+or a safe `ERROR`. It never changes final text, replies, publication status, or
+Zenno state. n8n owns that path after `READY`.
 
-The job row's `globalbd_id` selects the local profile. `visual_integration_mode`
-and `visual_project_id` are both NULL for organic jobs; sponsored jobs must
-provide both. Each worker attempt has a fifteen-minute budget across the
-complete Codex pipeline. A job makes at most three attempts (the first plus two
-retries) before the worker writes `ERROR`; each retry refreshes the processing
-heartbeat. It emits only a short safe error on a final failure or timeout, and
-marks stale `PROCESSING` rows older than fifteen minutes as `ERROR` at startup.
+`manual-prompt-worker` owns only `manual_visual_prompt_requests`. It receives
+control-chat-created `PENDING` rows and writes the renderer prompt plus state.
+The TwitterStudio control bot delivers `READY` rows and marks them `DELIVERED`.
+This path must never create a post, draft, n8n event, or publication-queue row.
+
+Both workers use a conditional claim and `claim_token` where the table supports
+it. A Codex run may outlive MySQL's idle timeout, so the worker reconnects
+before persisting a final state. A job has a fifteen-minute attempt budget and
+at most three generation attempts; an old `PROCESSING` row becomes `ERROR`.
 
 ## Layers
 
-- **contracts:** Pydantic runtime models, original JSON Schema validation, and
+- **contracts:** Pydantic runtime models, source JSON Schema validation, and
   extension envelopes.
-- **profiles:** loading and isolation of `global_brand_id` policy, assets, and
-  project packs. Real packs are local; Git ships only `profiles/_template`.
-- **core:** request routing, authority resolution, gates, scoring, freezing,
-  asset resolution, and compilation.
-- **adapters:** Codex CLI, file source/sink/store in MVP, and future MySQL
-  implementations.
+- **profiles:** `global_brand_id` isolation, assets, registries, project packs,
+  and series history. Real packs are local; Git ships `profiles/_template`.
+- **core:** routing, authority resolution, gates, scoring, freezing, asset
+  resolution, and compilation.
+- **adapters:** file, Codex CLI, final-post MySQL, and manual-request MySQL.
 - **handoff:** Decision Card and ChatGPT Project instruction compilation.
 - **feedback:** manual operator calibration records only.
 
-## Source schema compatibility
+## Source compatibility
 
-The supplied schemas are preserved under `specification/`. Runtime-only fields
-such as `visual_thesis`, asset paths, or extended series history live in typed
-envelopes around an original-schema-valid payload. This preserves source
-contracts and lets the trace expose implementation details safely.
+The supplied schemas remain intact under `specification/`. Runtime-only data
+lives in typed envelopes around original-schema-valid payloads, preserving the
+source contract while retaining an auditable local trace.

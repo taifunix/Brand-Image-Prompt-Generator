@@ -17,7 +17,7 @@ Read these root documents before working on the system:
 
 Load feature-specific context only when it is relevant:
 
-- `docs/architecture.md` for module boundaries and future MySQL integration.
+- `docs/architecture.md` for module boundaries and the live MySQL workers.
 - `docs/pipeline.md` for the runtime flow and state model.
 - `docs/decision-card.md` for manual ChatGPT Images handoff.
 - `docs/integrations/twitterstudio.md` for upstream/downstream contracts.
@@ -52,7 +52,8 @@ Load feature-specific context only when it is relevant:
   pytest unless an approved plan explicitly changes this.
 - Every Git commit message must be written in clear, human-readable English and
   state the substantive content of the commit.
-- Keep adapters replaceable: file adapters in MVP; MySQL adapters later.
+- Keep adapters replaceable: file adapters remain for local compilation;
+  MySQL adapters are live production boundaries.
 - Preserve an auditable trace with source/rule provenance, never secrets.
 - Treat `runs/`, local input/output, credentials, generated images, unpublished
   post text, real profile packs, and reference assets as local data. They must

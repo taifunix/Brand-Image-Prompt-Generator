@@ -1,8 +1,15 @@
 # Migration Notes
 
-The MVP uses `input/post.txt` and `output/decision-card.md` so it can be tested
-without changing TwitterStudio. Production migration replaces these two adapter
-boundaries only: read the approved `final_post` from MySQL and write the Card,
-run ID, status and manifest back to MySQL. n8n then appends that field to the
-Telegram final-post message. The decision core, profile packs and manual
-ChatGPT Images workflow remain unchanged.
+The file CLI (`input/post.txt` → `output/decision-card.md`) remains the local
+development and recovery path. Production now has two live adapters:
+
+1. `mysql-worker` reads approved final-post text and writes only
+   `external_text_prompt_*`; n8n sends that final package.
+2. `manual-prompt-worker` reads the isolated manual control-chat table and
+   writes its prompt/status; the TwitterStudio control bot sends it to the
+   final-post chat without creating publication state.
+
+The decision core, local profile packs, and manual ChatGPT Images workflow are
+identical across all three entry paths. See
+[TwitterStudio integration](integrations/twitterstudio.md) for ownership and
+state boundaries.

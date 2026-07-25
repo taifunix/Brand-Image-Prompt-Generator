@@ -12,9 +12,9 @@ Compiler package under `Navigator_Visual_Compiler/`. When this
 document conflicts with formal source schemas, Source Authority, or the Conflict
 Register, that source wins unless it is technically impossible to implement.
 
-## MVP boundary
+## Supported entry boundaries
 
-Input and output are file-backed only:
+File compilation remains the local development contract:
 
 ```text
 input/post.txt -> nvc compile -> output/decision-card.md
@@ -23,19 +23,25 @@ input/post.txt -> nvc compile -> output/decision-card.md
 Required CLI context is `global_brand_id`; `project_id` is optional. Integration
 mode is inferred from `[SPONSORED]` and `[SPONSORED_SERIES]` markers.
 
-The output is an English Decision Card, not an image. Its upload manifest tells
-an operator exactly which files to attach in the target ChatGPT Project.
+Two MySQL-backed production adapters are also live:
+
+- `mysql-worker` handles enabled approved final posts through
+  `content_final_posts.external_text_prompt_*`; n8n owns their final-package
+  delivery and publication.
+- `manual-prompt-worker` handles control-chat-only requests through
+  `manual_visual_prompt_requests`; the TwitterStudio control bot delivers the
+  resulting prompt directly to the final-post chat.
+
+The output is an English Decision Card or its extracted renderer prompt, not
+an image. Its upload manifest tells an operator exactly which files to attach
+in the target ChatGPT Project.
 
 ## TwitterStudio integration
 
-In production, VDG reads an approved `final_post` from MySQL and writes the
-Decision Card to MySQL. Existing n8n workflows send the field to Telegram and
-continue publication; VDG has no direct Telegram, n8n, or X adapter.
-
-The file MVP remains a contract-compatible substitute for `MySQLPostSource` and
-`MySQLDecisionSink`. The production `mysql-worker` claims only the dedicated
-external-prompt queue fields and writes a plain renderer prompt back to the
-same final-post row; n8n remains responsible for delivery and publication.
+VDG has no direct Telegram, n8n, or X adapter. It writes only its MySQL prompt
+and status fields. TwitterStudio owns delivery: n8n for final-post external
+prompts and the local control bot for isolated manual requests. The file CLI
+remains a contract-compatible local development path.
 
 ## Multi-brand rule
 
