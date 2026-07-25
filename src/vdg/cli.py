@@ -124,8 +124,8 @@ def manual_prompt_worker(
             job.post_text,
             _llm(runs_root / ".codex-tmp", deadline=deadline),
             runs_root,
-            integration_mode=job.visual_integration_mode,
-            visual_project_id=job.visual_project_id,
+            integration_mode=None if job.visual_integration_mode == "ORGANIC" else job.visual_integration_mode,
+            visual_project_id=None if job.visual_integration_mode == "ORGANIC" else job.visual_project_id,
         )
         if time.monotonic() > deadline:
             raise CompilationError("generation deadline exceeded")

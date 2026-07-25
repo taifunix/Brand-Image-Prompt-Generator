@@ -145,6 +145,10 @@ WHERE external_text_prompt_status = 'PROCESSING'
         return int(changed)
 
     def _update(self, sql: str, parameters: tuple[Any, ...]) -> bool:
+        # Codex compilation may outlive MySQL's idle connection timeout.
+        ping = getattr(self.connection, "ping", None)
+        if ping:
+            ping(reconnect=True)
         with self.connection.cursor() as cursor:
             cursor.execute(sql, parameters)
             changed = cursor.rowcount
@@ -231,6 +235,10 @@ WHERE request_status = 'PROCESSING'
         return int(changed)
 
     def _update(self, sql: str, parameters: tuple[Any, ...]) -> bool:
+        # Codex compilation may outlive MySQL's idle connection timeout.
+        ping = getattr(self.connection, "ping", None)
+        if ping:
+            ping(reconnect=True)
         with self.connection.cursor() as cursor:
             cursor.execute(sql, parameters)
             changed = cursor.rowcount
