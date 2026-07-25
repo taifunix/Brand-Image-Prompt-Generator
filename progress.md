@@ -2,8 +2,8 @@
 
 ## Current milestone
 
-**Status:** file-backed CLI MVP plus MySQL external-prompt worker implemented;
-pending live database migration and one-shot integration verification.
+**Status:** file-backed CLI and MySQL workers are live. The control-chat
+manual VDG route has completed an end-to-end delivery to the final-post chat.
 
 ## Confirmed decisions
 
@@ -19,7 +19,8 @@ pending live database migration and one-shot integration verification.
   Decision Card review.
 - ChatGPT Images is a manual renderer. The final MVP output is an English
   Decision Card plus a precise upload manifest.
-- n8n sends Decision Cards to Telegram. Production I/O will be MySQL-based.
+- Final-post prompts use MySQL with n8n delivery; manual VDG prompts use an
+  isolated MySQL table and direct control-bot delivery to the final-post chat.
 - Decision Card QA is automated before handoff; image acceptance/rejection is
   manual calibration feedback in MVP.
 - Automatic recovery from `IMAGE_REJECTED` is a future feature, not MVP.
@@ -62,8 +63,9 @@ pending live database migration and one-shot integration verification.
 
 ## Deferred to TwitterStudio integration
 
-- n8n/Telegram delivery remains owned by TwitterStudio; VDG only writes the
-  contracted MySQL external-prompt fields.
+- n8n/Telegram delivery for final-post prompts remains owned by TwitterStudio;
+  VDG writes only contracted MySQL fields. The separate manual VDG route is
+  delivered by the TwitterStudio control bot and never enters n8n.
 - Automated image inspection or automatic reaction to IMAGE_REJECTED.
 - Direct Image API provider; ChatGPT Images remains a manual handoff.
 
